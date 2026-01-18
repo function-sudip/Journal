@@ -1,0 +1,74 @@
+﻿@page "/register"
+@inject IUserService UserService
+@inject NavigationManager Navigate 
+
+<h3>Register</h3>
+
+
+<EditForm Model="@user" OnValidSubmit="HandleSubmit">
+    
+    <div class="text-red-600">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+        @if (!string.IsNullOrEmpty(message))
+        {
+            <p>@message</p>
+        }
+    </div>
+    <div>
+        <label>Full Name</label><br />
+        <InputText @bind-Value="user.FullName" />
+    </div>
+
+    <div>
+        <label>Email</label><br />
+        <InputText @bind-Value="user.Email" />
+    </div>
+
+    <div>
+        <label>Password</label><br />
+        <InputText @bind-Value="user.Password" type="password" />
+    </div>
+    <div>
+        <label>Confirm Password</label><br />
+        <InputText @bind-Value="confirmPassword" type="password" />
+    </div>
+
+    <div>
+        <label >Date of Birth</label><br />
+        <InputDate @bind-Value="user.DateOfBirth" />
+    </div>
+
+    <br />
+
+    <button type="submit">Register</button>
+    <br>
+    <button @onclick="GoToLogin" >Have an account</button>
+</EditForm>
+
+
+
+@code {
+    private UserRegisterModel user = new();
+    private string confirmPassword = "";
+    private string message = "";
+
+
+    private async Task HandleSubmit()
+    {
+        if (user.Password.Equals(confirmPassword))
+        {
+            var result = await UserService.RegisterAsync(user);
+            message = result?.Message ?? "Something went wrong";
+        }
+        else
+        {
+            message = "Enter same password";
+        }
+
+    }
+    private void GoToLogin()
+    {
+        Navigate.NavigateTo("/login");
+    }
+}

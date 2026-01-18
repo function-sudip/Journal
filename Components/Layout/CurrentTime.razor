@@ -1,0 +1,36 @@
+﻿
+<p>@currentTime</p>
+
+@code {
+    private string currentTime = "";
+    private System.Timers.Timer? timer;
+
+    protected override void OnInitialized()
+    {
+        // Initialize the timer
+        timer = new System.Timers.Timer(1000); // 1000 ms = 1 second
+        timer.Elapsed += UpdateTime;
+        timer.AutoReset = true;
+        timer.Enabled = true;
+    }
+
+    private void UpdateTime(object? sender, System.Timers.ElapsedEventArgs e)
+    {
+        // Update the current time
+        currentTime = DateTime.Now.ToString("HH:mm:ss");
+
+        // Notify Blazor to re-render the component
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        // Clean up the timer
+        if (timer != null)
+        {
+            timer.Stop();
+            timer.Elapsed -= UpdateTime;
+            timer.Dispose();
+        }
+    }
+}
