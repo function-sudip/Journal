@@ -56,7 +56,7 @@
             if (result != null && result.Message.Contains("successful"))
             {
                 CurrentUserService.SetUser(result);
-                Navigation.NavigateTo("/weather");
+                Navigation.NavigateTo("/write");
             }
             else
             {

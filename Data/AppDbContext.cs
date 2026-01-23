@@ -8,6 +8,7 @@ namespace OnePiece.Data;
 public class AppDbContext : DbContext
 {
     public DbSet<User> Users { get; set; }
+    public DbSet<Journal> Journals { get; set; }
 
     private readonly string _dbPath;
 

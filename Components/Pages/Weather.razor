@@ -1,28 +1,10 @@
 ﻿@page "/weather"
 
 
-@implements IDisposable
-@inject IJSRuntime JS
-@inject CurrentUserService CurrentUserService
-
-
-<p>Welcome, @CurrentUserService.CurrentUser?.FullName</p>
-<div id="editorId" class="h-[200px] bg-white"></div>
 
 
 
 
 @code {
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (firstRender)
-        {
-            await JS.InvokeVoidAsync("initQuill", "editorId");
-        }
-    }
-      
-    public void Dispose()
-    {
-        _ = JS.InvokeVoidAsync("destroyQuill");
-    }
+   
 }

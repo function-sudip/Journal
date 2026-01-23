@@ -27,6 +27,7 @@ namespace OnePiece
 
             // Add Services
             builder.Services.AddScoped<IUserService, UserService>();
+            builder.Services.AddScoped<IJournalService, JournalService>();
             builder.Services.AddScoped<CurrentUserService>();
 
             var app = builder.Build();

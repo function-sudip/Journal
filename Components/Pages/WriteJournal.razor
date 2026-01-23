@@ -1,0 +1,85 @@
+﻿@page "/write"
+
+@implements IDisposable
+@inject IJSRuntime JS
+@inject CurrentUserService CurrentUserService
+@inject IJournalService JournalService
+
+<p>Welcome, @CurrentUserService.CurrentUser?.FullName</p>
+
+<div id="editorId" class="h-[200px] bg-white"></div>
+
+<button @onclick="Save">Save</button>
+<p>hello @y</p>
+<h1> hhe @message</h1>
+@if (!string.IsNullOrWhiteSpace(content))
+{
+    <div class="prose max-w-none mt-4">
+        @((MarkupString)content)
+    </div>
+}
+
+
+<div class="space-y-4">
+    @foreach (var journal in journals)
+    {
+        <div class="border p-4 rounded shadow-sm">
+            <h4 class="font-bold">@journal.Title</h4>
+            <p class="text-sm text-gray-500">@journal.CreatedAt.ToString("MMM dd, yyyy HH:mm")</p>
+            <p class="mt-2">@((MarkupString)journal.Content)</p>
+            <p class="mt-1 text-blue-600 text-sm">Tag: @journal.Tag | Mood: @journal.PrimaryMood @if(!string.IsNullOrEmpty(journal.SecondaryMood)) {
+            <text> / @journal.SecondaryMood</text>
+        }
+</p>
+    </div>
+        }
+</div>
+
+@code {
+    private string y = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+    private string message = "";
+    private string content = "";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await JS.InvokeVoidAsync("initQuill", "editorId");
+
+            if (!string.IsNullOrWhiteSpace(content))
+            { 
+                await JS.InvokeVoidAsync("setQuillHtml", content);
+            }
+        }
+    }
+    private List<JournalModel> journals = new();
+    protected override async Task OnInitializedAsync()
+    {
+        journals = await JournalService.GetAllJournalsAsync(CurrentUserService.CurrentUser.Id);
+    }
+
+    private async Task Save()
+    {
+        var journal = new JournalModel
+        {
+            UserId = CurrentUserService.CurrentUser.Id, 
+            Title = "My Sudip Journal",
+            Content = "<p>This is the content of my journal. \n Written using Quill editor.This is the content of my journal. Written using Quill editorThis is the content of\n  my j\n ournal. Written using Q\n uill editorThis is the content of my journal. Written using Quill editorThis is the content of my journal. Written using Quill editorThis is the content of my journal. Written using Quill editorThis is the content of my journal. Written using Quill editorThis is the content of my journal. Written using Quill editorThis is the content of my journal. Written using Quill editorThis is the content of my journal. Written using Quill editorThis is the content of my journal. Written using Quill editor</p>",
+            Tag = "Personal",
+            PrimaryMood = "Calm",
+            SecondaryMood = "Happy",
+        };
+        var x = await JournalService.AddJournalAsync(journal);
+        message = x?.Message;
+
+        content = await JS.InvokeAsync<string>("getQuillHtml");
+        await JS.InvokeVoidAsync("setQuillHtml", content);
+
+    }
+
+
+    public void Dispose()
+    {
+        _ = JS.InvokeVoidAsync("destroyQuill");
+    }
+}

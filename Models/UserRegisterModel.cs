@@ -5,7 +5,6 @@ namespace OnePiece.Models;
 
 public class UserRegisterModel
 {
-    [Key]
     public Guid Id { get; set; } = Guid.NewGuid();
 
 
@@ -25,9 +24,7 @@ public class UserRegisterModel
     [DataType(DataType.Date)]
     public DateOnly DateOfBirth { get; set; }
 
-    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
 
-    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
-
-    
+    public DateTime UpdatedAt { get; set; } = DateTime.Now;
 }
