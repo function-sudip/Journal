@@ -1,58 +1,101 @@
 ﻿@page "/register"
+@using Microsoft.EntityFrameworkCore.Metadata.Internal
 @inject IUserService UserService
-@inject NavigationManager Navigate 
+@inject NavigationManager Navigate
 
-<h3>Register</h3>
+<div class="min-h-screen flex items-center justify-center  ">
+    <div class="w-full max-w-md px-8 py-3 bg-white dark:bg-[#161b22] rounded-lg shadow-md border border-gray-200 dark:border-gray-700">
 
+        <h3 class="text-2xl font-semibold text-center mb-6 text-gray-900 dark:text-gray-100">
+            Create your account
+        </h3>
 
-<EditForm Model="@user" OnValidSubmit="HandleSubmit">
-    
-    <div class="text-red-600">
-        <DataAnnotationsValidator />
-        <ValidationSummary />
-        @if (!string.IsNullOrEmpty(message))
-        {
-            <p>@message</p>
-        }
+        <EditForm Model="@user" OnValidSubmit="HandleSubmit" class="space-y-2">
+
+            <DataAnnotationsValidator />
+            <ValidationSummary class="text-sm text-red-600 dark:text-red-400" />
+
+            @if (!string.IsNullOrEmpty(message))
+            {
+                <p class="text-sm text-red-600 dark:text-red-400">@message</p>
+            }
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    Full Name
+                </label>
+                <InputText @bind-Value="user.FullName"
+                           class="w-full px-3 py-2 rounded-md border border-gray-300 dark:border-gray-600
+                                  bg-white dark:bg-[#0d1117]
+                                  text-gray-900 dark:text-gray-100
+                                  focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    Email
+                </label>
+                <InputText @bind-Value="user.Email"
+                           class="w-full px-3 py-2 rounded-md border border-gray-300 dark:border-gray-600
+                                  bg-white dark:bg-[#0d1117]
+                                  text-gray-900 dark:text-gray-100
+                                  focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    Password
+                </label>
+                <InputText @bind-Value="user.Password" type="password"
+                           class="w-full px-3 py-2 rounded-md border border-gray-300 dark:border-gray-600
+                                  bg-white dark:bg-[#0d1117]
+                                  text-gray-900 dark:text-gray-100
+                                  focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    Confirm Password
+                </label>
+                <InputText @bind-Value="confirmPassword" type="password"
+                           class="w-full px-3 py-2 rounded-md border border-gray-300 dark:border-gray-600
+                                  bg-white dark:bg-[#0d1117]
+                                  text-gray-900 dark:text-gray-100
+                                  focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    Date of Birth
+                </label>
+                <InputDate @bind-Value="user.DateOfBirth"
+                           class="w-full px-3 py-2 rounded-md border border-gray-300 dark:border-gray-600
+                                  bg-white dark:bg-[#0d1117]
+                                  text-gray-900 dark:text-gray-100
+                                  focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+
+            <button type="submit"
+                    class="w-full py-2 rounded-md bg-green-600 hover:bg-green-700
+                           text-white font-semibold transition">
+                Create account
+            </button>
+
+            <div class="text-center pt-4 border-t border-gray-200 dark:border-gray-700">
+                <button @onclick="GoToLogin"
+                        class="text-sm text-blue-600 dark:text-blue-400 hover:underline">
+                    Already have an account? Sign in
+                </button>
+            </div>
+
+        </EditForm>
     </div>
-    <div>
-        <label>Full Name</label><br />
-        <InputText @bind-Value="user.FullName" />
-    </div>
-
-    <div>
-        <label>Email</label><br />
-        <InputText @bind-Value="user.Email" />
-    </div>
-
-    <div>
-        <label>Password</label><br />
-        <InputText @bind-Value="user.Password" type="password" />
-    </div>
-    <div>
-        <label>Confirm Password</label><br />
-        <InputText @bind-Value="confirmPassword" type="password" />
-    </div>
-
-    <div>
-        <label >Date of Birth</label><br />
-        <InputDate @bind-Value="user.DateOfBirth" />
-    </div>
-
-    <br />
-
-    <button type="submit">Register</button>
-    <br>
-    <button @onclick="GoToLogin" >Have an account</button>
-</EditForm>
-
-
+</div>
 
 @code {
     private UserRegisterModel user = new();
     private string confirmPassword = "";
     private string message = "";
-
 
     private async Task HandleSubmit()
     {
@@ -60,13 +103,14 @@
         {
             var result = await UserService.RegisterAsync(user);
             message = result?.Message ?? "Something went wrong";
+            Navigate.NavigateTo("/login");
         }
         else
         {
-            message = "Enter same password";
+            message = "Passwords do not match";
         }
-
     }
+
     private void GoToLogin()
     {
         Navigate.NavigateTo("/login");

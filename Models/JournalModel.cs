@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using OnePiece.Enums;
+using System.ComponentModel.DataAnnotations;
 
 namespace OnePiece.Models;
 
@@ -14,10 +15,11 @@ public class JournalModel
     [Required]
     public string Content { get; set; } = string.Empty;
     [Required(ErrorMessage = "You must set tag")]
-    public string Tag { get; set; } = string.Empty;
+    public Tags Tag { get; set; }
     [Required]
-    public string PrimaryMood { get; set; } = string.Empty;
-    public string SecondaryMood { get; set; } = string.Empty;
+    public PrimaryMood PrimaryMood { get; set; } 
+
+    public List<SecondaryMood> SecondaryMood { get; set; } = new();
     public bool Deleted { get; set; } = false;
     public DateTime CreatedAt { get; set; } = DateTime.Now;
     public DateTime UpdatedAt { get; set; } = DateTime.Now;

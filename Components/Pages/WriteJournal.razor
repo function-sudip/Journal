@@ -1,82 +1,184 @@
 ﻿@page "/write"
-
 @implements IDisposable
 @inject IJSRuntime JS
 @inject CurrentUserService CurrentUserService
 @inject IJournalService JournalService
 
-<p>Welcome, @CurrentUserService.CurrentUser?.FullName</p>
+<div class="max-w-4xl mx-auto p-6 space-y-6">
 
-<div id="editorId" class="h-[200px] bg-white"></div>
+    <h1 class="text-3xl font-bold text-gray-800">
+        Welcome back, @CurrentUserService.CurrentUser?.FullName
+    </h1>
 
-<button @onclick="Save">Save</button>
-<p>hello @y</p>
-<h1> hhe @message</h1>
-@if (!string.IsNullOrWhiteSpace(content))
-{
-    <div class="prose max-w-none mt-4">
-        @((MarkupString)content)
+    <!-- Editor Card -->
+    <div class="bg-white rounded-2xl shadow p-6 space-y-4">
+
+        <h2 class="text-xl font-semibold">Write your journal</h2>
+
+        <!-- Title -->
+        <div>
+            <label class="block text-sm font-medium mb-1">Title</label>
+            <input type="text"
+                   @bind="journalForm.Title"
+                   class="w-full border rounded-lg p-2 focus:outline-none focus:ring"
+                   placeholder="Enter journal title..." />
+        </div>
+
+        <!-- Tag & Primary Mood -->
+        <div class="grid grid-cols-2 gap-4">
+
+            <div>
+                <label class="block text-sm font-medium mb-1">Tag</label>
+                <select @bind="journalForm.Tag"
+                        class="w-full border rounded-lg p-2">
+                    @foreach (var tag in Enum.GetValues<Tags>())
+                    {
+                        <option value="@tag">@tag</option>
+                    }
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium mb-1">Primary Mood</label>
+                <select @bind="journalForm.PrimaryMood"
+                        class="w-full border rounded-lg p-2">
+                    @foreach (var mood in Enum.GetValues<PrimaryMood>())
+                    {
+                        <option value="@mood">@mood</option>
+                    }
+                </select>
+            </div>
+
+        </div>
+
+        <!-- Secondary Moods -->
+        <div>
+            <label class="block text-sm font-medium mb-2">Secondary Moods</label>
+            <div class="grid grid-cols-3 gap-2">
+
+                @foreach (var mood in Enum.GetValues<SecondaryMood>())
+                {
+                    <label class="flex items-center space-x-2 text-sm">
+                        <input type="checkbox"
+                               value="@mood"
+                               checked="@journalForm.SecondaryMood.Contains(mood)"
+                               @onchange="e => ToggleSecondaryMood(mood, e)" />
+                        <span>@mood</span>
+                    </label>
+                }
+
+            </div>
+        </div>
+
+        <!-- Quill Editor -->
+        <div>
+            <label class="block text-sm font-medium mb-1">Content</label>
+            <div id="editorId" class="h-[250px] border rounded-lg"></div>
+        </div>
+
+        <!-- Save Button -->
+        <div class="flex justify-end">
+            <button @onclick="Save"
+                    class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg transition">
+                Save Journal
+            </button>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(message))
+        {
+            <p class="text-green-600">@message</p>
+        }
+
     </div>
-}
 
+    <hr />
 
-<div class="space-y-4">
-    @foreach (var journal in journals)
+    <!-- Journal List -->
+    <h2 class="text-2xl font-bold">Your Journals</h2>
+
+    @if (journals.Count == 0)
     {
-        <div class="border p-4 rounded shadow-sm">
-            <h4 class="font-bold">@journal.Title</h4>
-            <p class="text-sm text-gray-500">@journal.CreatedAt.ToString("MMM dd, yyyy HH:mm")</p>
-            <p class="mt-2">@((MarkupString)journal.Content)</p>
-            <p class="mt-1 text-blue-600 text-sm">Tag: @journal.Tag | Mood: @journal.PrimaryMood @if(!string.IsNullOrEmpty(journal.SecondaryMood)) {
-            <text> / @journal.SecondaryMood</text>
-        }
-</p>
-    </div>
-        }
+        <p class="text-gray-500">No journals yet.</p>
+    }
+    else
+    {
+        <div class="grid gap-4">
+            @foreach (var j in journals)
+            {
+                <div class="bg-white p-4 rounded-xl shadow">
+                    <h4 class="text-lg font-semibold">@j.Title</h4>
+                    <p class="text-sm">😊 Primary: @j.PrimaryMood</p>
+                    <p class="text-sm">🎭 Secondary: @string.Join(", ", j.SecondaryMood)</p>
+                    <p class="text-xs text-gray-500">🏷️ @j.Tag</p>
+                </div>
+            }
+        </div>
+    }
+
 </div>
 
 @code {
-    private string y = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+
     private string message = "";
-    private string content = "";
+    private List<JournalModel> journals = new();
+
+    // Bound model
+    private JournalModel journalForm = new()
+    {
+        SecondaryMood = new List<SecondaryMood>()
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (CurrentUserService.CurrentUser == null)
+            return;
+
+        journals = await JournalService.GetAllJournalsAsync(CurrentUserService.CurrentUser.Id);
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
         {
             await JS.InvokeVoidAsync("initQuill", "editorId");
-
-            if (!string.IsNullOrWhiteSpace(content))
-            { 
-                await JS.InvokeVoidAsync("setQuillHtml", content);
-            }
         }
-    }
-    private List<JournalModel> journals = new();
-    protected override async Task OnInitializedAsync()
-    {
-        journals = await JournalService.GetAllJournalsAsync(CurrentUserService.CurrentUser.Id);
     }
 
     private async Task Save()
     {
-        var journal = new JournalModel
-        {
-            UserId = CurrentUserService.CurrentUser.Id, 
-            Title = "My Sudip Journal",
-            Content = "<p>This is the content of my journal. \n Written using Quill editor.This is the content of my journal. Written using Quill editorThis is the content of\n  my j\n ournal. Written using Q\n uill editorThis is the content of my journal. Written using Quill editorThis is the content of my journal. Written using Quill editorThis is the content of my journal. Written using Quill editorThis is the content of my journal. Written using Quill editorThis is the content of my journal. Written using Quill editorThis is the content of my journal. Written using Quill editorThis is the content of my journal. Written using Quill editorThis is the content of my journal. Written using Quill editor</p>",
-            Tag = "Personal",
-            PrimaryMood = "Calm",
-            SecondaryMood = "Happy",
-        };
-        var x = await JournalService.AddJournalAsync(journal);
-        message = x?.Message;
+        if (CurrentUserService.CurrentUser == null)
+            return;
 
-        content = await JS.InvokeAsync<string>("getQuillHtml");
-        await JS.InvokeVoidAsync("setQuillHtml", content);
+        journalForm.UserId = CurrentUserService.CurrentUser.Id;
+        journalForm.Content = await JS.InvokeAsync<string>("getQuillHtml");
 
+        var result = await JournalService.AddJournalAsync(journalForm);
+        message = result?.Message ?? "Something went wrong";
+
+        journals = await JournalService.GetAllJournalsAsync(CurrentUserService.CurrentUser.Id);
+
+        ResetForm();
     }
 
+    private void ToggleSecondaryMood(SecondaryMood mood, ChangeEventArgs e)
+    {
+        bool isChecked = (bool)e.Value!;
+
+        if (isChecked)
+            journalForm.SecondaryMood.Add(mood);
+        else
+            journalForm.SecondaryMood.Remove(mood);
+    }
+
+    private void ResetForm()
+    {
+        journalForm = new JournalModel
+        {
+            SecondaryMood = new List<SecondaryMood>()
+        };
+
+        _ = JS.InvokeVoidAsync("clearQuill");
+    }
 
     public void Dispose()
     {

@@ -5,50 +5,74 @@
 @inject CurrentUserService CurrentUserService
 @inject NavigationManager Navigation
 
-<h3 class = "dark:bg-red-300 bg-blue-800">Login</h3>
+<div class="min-h-screen flex items-center justify-center">
+    <div class="w-full max-w-md p-8 bg-white dark:bg-[#161b22] rounded-lg shadow-md border border-gray-200 dark:border-gray-700">
 
-<EditForm Model="@user" OnValidSubmit="HandleSubmit">
-    <div classname = "text-red-600">
-        <DataAnnotationsValidator />
-        <ValidationSummary />
-        @if (!string.IsNullOrEmpty(message))
-        {
-            <p>@message</p>
-        }
+        <h3 class="text-2xl font-semibold text-center mb-6 text-gray-900 dark:text-gray-100">
+            Sign in to your account
+        </h3>
+
+        <EditForm Model="@user" OnValidSubmit="HandleSubmit" class="space-y-4">
+
+            <DataAnnotationsValidator />
+            <ValidationSummary class="text-sm text-red-600 dark:text-red-400" />
+
+            @if (!string.IsNullOrEmpty(message))
+            {
+                <p class="text-sm text-red-600 dark:text-red-400">@message</p>
+            }
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    Email address
+                </label>
+                <InputText @bind-Value="user.Email"
+                           class="w-full px-3 py-2 rounded-md border border-gray-300 dark:border-gray-600
+                                  bg-white dark:bg-[#0d1117]
+                                  text-gray-900 dark:text-gray-100
+                                  focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    Password
+                </label>
+                <InputText @bind-Value="user.Password" type="password"
+                           class="w-full px-3 py-2 rounded-md border border-gray-300 dark:border-gray-600
+                                  bg-white dark:bg-[#0d1117]
+                                  text-gray-900 dark:text-gray-100
+                                  focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+
+            <button type="submit"
+                    class="w-full py-2 rounded-md bg-green-600 hover:bg-green-700
+                           text-white font-semibold transition">
+                Sign in
+            </button>
+
+            <div class="text-center pt-4 border-t border-gray-200 dark:border-gray-700">
+                <button @onclick="GoToRegister"
+                        class="text-sm text-blue-600 dark:text-blue-400 hover:underline">
+                    New to the app? Create an account
+                </button>
+            </div>
+
+        </EditForm>
     </div>
-    <div>
-        <label>Email</label><br />
-        <InputText @bind-Value="user.Email" />
-    </div>
-
-    <div>
-        <label>Password</label><br />
-        <InputText @bind-Value="user.Password" type="password" />
-    </div>
-
-   <button type="submit">
-       Login
-   </button>
-   <br />
-   <button @onclick="GoToRegister">
-       Create an account
-   </button>
-</EditForm>
-
+</div>
 
 @code {
     private UserLoginModel user = new();
     private string message = "";
+
     private async Task HandleSubmit()
     {
-
         try
         {
-
-            var UserLoginModel = new UserLoginModel 
-            { 
-                Email = user.Email, 
-                Password = user.Password 
+            var UserLoginModel = new UserLoginModel
+            {
+                Email = user.Email,
+                Password = user.Password
             };
 
             var result = await UserService.LoginAsync(UserLoginModel);
@@ -63,11 +87,12 @@
                 message = result?.Message ?? "Invalid email or password.";
             }
         }
-        catch (Exception)
+        catch
         {
             message = "An error occurred during login. Please try again later.";
         }
     }
+
     private void GoToRegister()
     {
         Navigation.NavigateTo("/register");

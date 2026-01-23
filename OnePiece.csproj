@@ -61,12 +61,48 @@
     </ItemGroup>
 
     <ItemGroup>
+      <AndroidResource Remove="NewFolder1\**" />
+      <AndroidResource Remove="NewFolder2\**" />
+      <AndroidResource Remove="NewFolder3\**" />
+      <AndroidResource Remove="NewFolder4\**" />
+      <AndroidResource Remove="NewFolder\**" />
       <AndroidResource Remove="Pages\**" />
+      <AndroidResource Remove="Services\NewFolder\**" />
+      <Compile Remove="NewFolder1\**" />
+      <Compile Remove="NewFolder2\**" />
+      <Compile Remove="NewFolder3\**" />
+      <Compile Remove="NewFolder4\**" />
+      <Compile Remove="NewFolder\**" />
       <Compile Remove="Pages\**" />
+      <Compile Remove="Services\NewFolder\**" />
+      <Content Remove="NewFolder1\**" />
+      <Content Remove="NewFolder2\**" />
+      <Content Remove="NewFolder3\**" />
+      <Content Remove="NewFolder4\**" />
+      <Content Remove="NewFolder\**" />
       <Content Remove="Pages\**" />
+      <Content Remove="Services\NewFolder\**" />
+      <EmbeddedResource Remove="NewFolder1\**" />
+      <EmbeddedResource Remove="NewFolder2\**" />
+      <EmbeddedResource Remove="NewFolder3\**" />
+      <EmbeddedResource Remove="NewFolder4\**" />
+      <EmbeddedResource Remove="NewFolder\**" />
       <EmbeddedResource Remove="Pages\**" />
+      <EmbeddedResource Remove="Services\NewFolder\**" />
+      <MauiXaml Remove="NewFolder1\**" />
+      <MauiXaml Remove="NewFolder2\**" />
+      <MauiXaml Remove="NewFolder3\**" />
+      <MauiXaml Remove="NewFolder4\**" />
+      <MauiXaml Remove="NewFolder\**" />
       <MauiXaml Remove="Pages\**" />
+      <MauiXaml Remove="Services\NewFolder\**" />
+      <None Remove="NewFolder1\**" />
+      <None Remove="NewFolder2\**" />
+      <None Remove="NewFolder3\**" />
+      <None Remove="NewFolder4\**" />
+      <None Remove="NewFolder\**" />
       <None Remove="Pages\**" />
+      <None Remove="Services\NewFolder\**" />
     </ItemGroup>
 
     <ItemGroup>

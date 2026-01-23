@@ -2,10 +2,11 @@
 using OnePiece.Data;
 using OnePiece.Models;
 using OnePiece.Entities;
+using OnePiece.Enums;
 
 namespace OnePiece.Services;
 
-public class JournalService: IJournalService
+public class JournalService : IJournalService
 {
     private readonly AppDbContext _context;
 
@@ -15,42 +16,38 @@ public class JournalService: IJournalService
     }
     public async Task<JournalModel?> AddJournalAsync(JournalModel data)
     {
-        var journalEntity = new Journal
+        if (data.SecondaryMood.Count > 2)
+        {
+            return new JournalModel
+            {
+                Message = "You can select at most 2 secondary moods."
+            };
+        }
+
+        var journal = new Journal
         {
             Id = Guid.NewGuid(),
             UserId = data.UserId,
             Title = data.Title,
             Content = data.Content,
-            Tag = data.Tag,
-            PrimaryMood = data.PrimaryMood,
-            SecondaryMood = data.SecondaryMood,
+            Tag = data.Tag.ToString(),
+            PrimaryMood = data.PrimaryMood.ToString(),
+            SecondaryMood = string.Join(",", data.SecondaryMood),
             CreatedAt = DateTime.Now,
-            UpdatedAt = DateTime.Now,
-            Deleted = false
+            UpdatedAt = DateTime.Now
         };
 
-        _context.Journals.Add(journalEntity);
+        _context.Journals.Add(journal);
         await _context.SaveChangesAsync();
 
-        return new JournalModel
-        {
-            Id = journalEntity.Id,
-            UserId = journalEntity.UserId,
-            Title = journalEntity.Title,
-            Content = journalEntity.Content,
-            Tag = journalEntity.Tag,
-            PrimaryMood = journalEntity.PrimaryMood,
-            SecondaryMood = journalEntity.SecondaryMood,
-            CreatedAt = journalEntity.CreatedAt,
-            UpdatedAt = journalEntity.UpdatedAt,
-            Message = "Your journal is saved"
-        };
+        data.Message = "Journal saved successfully";
+        return data;
     }
+
 
     public async Task<List<JournalModel>> GetAllJournalsAsync(Guid? userId = null)
     {
         var query = _context.Journals
-            .AsNoTracking() // optional but good for read-only queries
             .Where(j => !j.Deleted);
 
         if (userId.HasValue)
@@ -59,23 +56,31 @@ public class JournalService: IJournalService
         }
 
         var journals = await query
-            .OrderByDescending(j => j.CreatedAt) // newest first
+            .OrderByDescending(j => j.CreatedAt)
             .ToListAsync();
 
-        // Map entities to models
         return journals.Select(j => new JournalModel
         {
             Id = j.Id,
             UserId = j.UserId,
             Title = j.Title,
             Content = j.Content,
-            Tag = j.Tag,
-            PrimaryMood = j.PrimaryMood,
-            SecondaryMood = j.SecondaryMood,
+
+            Tag = Enum.Parse<Tags>(j.Tag),
+            PrimaryMood = Enum.Parse<PrimaryMood>(j.PrimaryMood),
+
+            SecondaryMood = string.IsNullOrWhiteSpace(j.SecondaryMood)
+                ? new List<SecondaryMood>()
+                : j.SecondaryMood
+                    .Split(',', StringSplitOptions.RemoveEmptyEntries)
+                    .Select(Enum.Parse<SecondaryMood>)
+                    .ToList(),
+
             CreatedAt = j.CreatedAt,
             UpdatedAt = j.UpdatedAt
         }).ToList();
     }
+
 
 
 
