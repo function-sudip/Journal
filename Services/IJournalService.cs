@@ -4,6 +4,7 @@ namespace OnePiece.Services;
 public interface IJournalService
 {
     Task<JournalModel?>AddJournalAsync(JournalModel journal);
-    Task<List<JournalModel>> GetAllJournalsAsync(Guid? userId = null);
+    Task<(List<JournalModel> Journals, int TotalCount)> GetAllJournalsAsync(Guid? userId = null, string searchInput = "", int page = 1,
+        int pageSize = 5);
 
 }

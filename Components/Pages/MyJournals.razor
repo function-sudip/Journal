@@ -1,39 +1,191 @@
 ﻿@page "/myjournals"
-
-@inject CurrentUserService CurrentUserService
 @inject IJournalService JournalService
+@inject CurrentUserService CurrentUserService
 
+<div class="max-w-5xl mx-auto p-6">
 
-<!-- Journal List -->
-<h2 class="text-2xl font-bold">My Journals</h2>
+    <h1 class="text-3xl font-bold mb-6 text-gray-900 dark:text-gray-100">
+        My Journals
+    </h1>
 
-@if (journals.Count == 0)
-{
-    <p class="text-gray-500">No journals yet.</p>
-}
-else
-{
-    <div class="grid gap-4">
-        @foreach (var j in journals)
-        {
-            <div class="bg-white p-4 rounded-xl shadow">
-                <h4 class="font-semibold">@j.Title</h4>
-                <p>😊 Primary: @j.PrimaryMood</p>
-                <p>🎭 Secondary: @string.Join(", ", j.SecondaryMood)</p>
-                <p>🏷️ @j.Tag</p>
-            </div>
-        }
+    <!-- Search & Limit -->
+    <div class="flex flex-col sm:flex-row gap-2 mb-6 items-start">
+        <input type="text"
+               class="flex-1 px-4 py-2 rounded-lg border dark:border-gray-700 bg-white dark:bg-[#0d1117] text-gray-900 dark:text-gray-100"
+               placeholder="Search journals..."
+               @bind="searchText" />
+
+        <select class="px-3 py-2 rounded-lg border dark:border-gray-700 bg-white dark:bg-[#0d1117] text-gray-900 dark:text-gray-100"
+                
+                @onchange="PageSizeChanged">
+            <option value="5">5</option>
+            <option value="10">10</option>
+            <option value="20">20</option>
+            <option value="1000">All</option>
+        </select>
+
+        <button class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition"
+                @onclick="OnSearch">
+            Search
+        </button>
     </div>
-}
+
+    @if (journals == null)
+    {
+        <p>Loading...</p>
+    }
+    else if (!journals.Any())
+    {
+        <p class="text-gray-500">No journals found.</p>
+    }
+    else
+    {
+        <div class="space-y-4">
+
+            @foreach (var j in journals)
+            {
+                <div class="bg-white dark:bg-[#161b22] border dark:border-gray-700 rounded-xl p-5 shadow-sm hover:shadow-md transition">
+
+                    <div class="flex w-full justify-between">
+                        <div>
+                            <h2 class="text-xl font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer">
+                                @j.Title
+                            </h2>
+
+                            <span class="text-xs text-gray-500 dark:text-gray-400">
+                                Updated on @j.UpdatedAt.ToString("dd MMM yyyy")
+                            </span>
+                        </div>
+
+
+                        <!-- Actions -->
+                        <div class="flex gap-2 max-h-8">
+                            <button class="text-sm px-3 py-1 rounded-md border
+                                       border-green-300 text-green-600 dark:border-green-600
+                                       hover:bg-green-100 dark:hover:bg-green-900/30 transition">
+                                Edit
+                            </button>
+
+                            <button class="text-sm px-3 py-1 rounded-md border
+                                       border-red-300 text-red-600
+                                       hover:bg-red-100 dark:hover:bg-red-900/30 transition">
+                                Delete
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Tags & Moods -->
+                    <div class="mt-3 flex flex-wrap gap-2 text-sm">
+
+                        <!-- Tag -->
+                        <span class="px-2.5 py-0.5 rounded-full border
+                                 border-purple-400/40 text-purple-600 dark:text-purple-400
+                                 bg-purple-50/40 dark:bg-transparent">
+                            #@j.Tag
+                        </span>
+
+                        <!-- Primary Mood -->
+                        <span class="px-2.5 py-0.5 rounded-full border
+                                 border-green-400/40 text-green-600 dark:text-green-400
+                                 bg-green-50/40 dark:bg-transparent">
+                            @j.PrimaryMood
+                        </span>
+
+                        <!-- Secondary Moods -->
+                        @foreach (var mood in j.SecondaryMood)
+                        {
+                            <span class="px-2.5 py-0.5 rounded-full border
+                                             border-gray-400/40 text-gray-700 dark:text-gray-300
+                                             bg-gray-100/40 dark:bg-transparent">
+                                @mood
+                            </span>
+                        }
+                    </div>
+
+
+                    <!-- Content Preview -->
+                    <p class="mt-3 text-gray-700 dark:text-gray-300 line-clamp-1">
+                        @((MarkupString)j.Content)
+                    </p>
+                    <span class="text-xs text-gray-500 dark:text-gray-400">
+                        Updated @j.UpdatedAt.ToString("dd MMM yyyy")
+                    </span>
+
+                </div>
+            }
+        </div>
+
+        <!-- Pagination -->
+        <div class="mt-6 flex justify-center gap-2 text-gray-700 dark:text-gray-300">
+            <button class="px-3 py-1 border rounded hover:bg-gray-100 dark:hover:bg-gray-800" @onclick="PrevPage" disabled="@(!HasPrevPage)">
+                Previous
+            </button>
+
+            <span> @currentPage</span>
+
+            <button class="px-3 py-1 border rounded hover:bg-gray-100 dark:hover:bg-gray-800" @onclick="NextPage" disabled="@(!HasNextPage)">
+                Next
+            </button>
+        </div>
+    }
+</div>
 
 @code {
     private List<JournalModel> journals = new();
+    private string searchText = "";
+    private int pageSize = 5;
+    private int currentPage = 1;
+    private int totalJournals = 0;
+
+    private bool HasPrevPage => currentPage > 1;
+    private bool HasNextPage => currentPage * pageSize < totalJournals;
+
+    private async Task PageSizeChanged(ChangeEventArgs e)
+{
+    currentPage = 1; 
+    await LoadJournals();
+}
     protected override async Task OnInitializedAsync()
     {
-        if (CurrentUserService.CurrentUser == null)
-            return;
+        await LoadJournals();
+    }
 
-        journals = await JournalService.GetAllJournalsAsync(
-            CurrentUserService.CurrentUser.Id);
+    private async Task LoadJournals()
+    {
+        if (CurrentUserService.CurrentUser == null) return;
+
+        var (items, totalCount) = await JournalService.GetAllJournalsAsync(
+            CurrentUserService.CurrentUser.Id,
+            searchText,
+            page: currentPage,
+            pageSize: pageSize
+        );
+
+        journals = items;
+        totalJournals = totalCount;
+    }
+
+    private async Task OnSearch()
+    {
+        currentPage = 1;
+        await LoadJournals();
+    }
+
+    private async Task PrevPage()
+    {
+        if (HasPrevPage)
+        {
+            currentPage--;
+            await LoadJournals();
+        }
+    }
+
+    private async Task NextPage()
+    {
+        if (HasNextPage)
+        {
+            currentPage++;
+            await LoadJournals();
+        }
     }
 }

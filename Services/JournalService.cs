@@ -44,8 +44,11 @@ public class JournalService : IJournalService
         return data;
     }
 
-
-    public async Task<List<JournalModel>> GetAllJournalsAsync(Guid? userId = null)
+    public async Task<(List<JournalModel> Journals, int TotalCount)> GetAllJournalsAsync(
+        Guid? userId = null,
+        string searchInput = "",
+        int page = 1,
+        int pageSize = 5)
     {
         var query = _context.Journals
             .Where(j => !j.Deleted);
@@ -55,33 +58,42 @@ public class JournalService : IJournalService
             query = query.Where(j => j.UserId == userId.Value);
         }
 
+        if (!string.IsNullOrWhiteSpace(searchInput))
+        {
+            string lowerSearch = searchInput.ToLower();
+            query = query.Where(j =>
+                j.Title.ToLower().Contains(lowerSearch) ||
+                j.Content.ToLower().Contains(lowerSearch)
+            );
+        }
+
+        int totalCount = await query.CountAsync();
+
         var journals = await query
             .OrderByDescending(j => j.CreatedAt)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .ToListAsync();
 
-        return journals.Select(j => new JournalModel
+        var result = journals.Select(j => new JournalModel
         {
             Id = j.Id,
             UserId = j.UserId,
             Title = j.Title,
             Content = j.Content,
-
             Tag = Enum.Parse<Tags>(j.Tag),
             PrimaryMood = Enum.Parse<PrimaryMood>(j.PrimaryMood),
-
             SecondaryMood = string.IsNullOrWhiteSpace(j.SecondaryMood)
                 ? new List<SecondaryMood>()
                 : j.SecondaryMood
                     .Split(',', StringSplitOptions.RemoveEmptyEntries)
                     .Select(Enum.Parse<SecondaryMood>)
                     .ToList(),
-
             CreatedAt = j.CreatedAt,
             UpdatedAt = j.UpdatedAt
         }).ToList();
+
+        return (result, totalCount);
     }
-
-
-
 
 }
