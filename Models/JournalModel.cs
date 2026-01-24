@@ -12,7 +12,7 @@ public class JournalModel
     [Required(ErrorMessage = "Please give title to your journal")]
     [StringLength(100, ErrorMessage = "Title is too long")]
     public string Title { get; set; } = string.Empty;
-    [Required]
+    
     public string Content { get; set; } = string.Empty;
     [Required(ErrorMessage = "You must set tag")]
     public Tags Tag { get; set; }

@@ -4,158 +4,189 @@
 @inject CurrentUserService CurrentUserService
 @inject IJournalService JournalService
 
-<div class="max-w-4xl mx-auto p-6 space-y-6">
+<div class="max-w-5xl mx-auto p-6 space-y-6">
 
-    <h1 class="text-3xl font-bold text-gray-800">
-        Welcome back, @CurrentUserService.CurrentUser?.FullName
-    </h1>
-
-    <!-- Editor Card -->
-    <div class="bg-white rounded-2xl shadow p-6 space-y-4">
-
-        <h2 class="text-xl font-semibold">Write your journal</h2>
-
-        <!-- Title -->
+    <!-- Header -->
+    <div class="flex items-center justify-between">
         <div>
-            <label class="block text-sm font-medium mb-1">Title</label>
-            <input type="text"
-                   @bind="journalForm.Title"
-                   class="w-full border rounded-lg p-2 focus:outline-none focus:ring"
-                   placeholder="Enter journal title..." />
+            <h1 class="text-2xl font-semibold text-gray-900 dark:text-gray-100">
+                Write a new journal
+            </h1>
+            <p class="text-sm text-gray-500 dark:text-gray-400">
+                Welcome back, @CurrentUserService.CurrentUser?.FullName
+            </p>
         </div>
 
-        <!-- Tag & Primary Mood -->
-        <div class="grid grid-cols-2 gap-4">
-
-            <div>
-                <label class="block text-sm font-medium mb-1">Tag</label>
-                <select @bind="journalForm.Tag"
-                        class="w-full border rounded-lg p-2">
-                    @foreach (var tag in Enum.GetValues<Tags>())
-                    {
-                        <option value="@tag">@tag</option>
-                    }
-                </select>
-            </div>
-
-            <div>
-                <label class="block text-sm font-medium mb-1">Primary Mood</label>
-                <select @bind="journalForm.PrimaryMood"
-                        class="w-full border rounded-lg p-2">
-                    @foreach (var mood in Enum.GetValues<PrimaryMood>())
-                    {
-                        <option value="@mood">@mood</option>
-                    }
-                </select>
-            </div>
-
+        <!-- Live Date -->
+        <div class="text-sm text-gray-600 dark:text-gray-400">
+            <Today />
         </div>
-
-        <!-- Secondary Moods -->
-        <div>
-            <label class="block text-sm font-medium mb-2">Secondary Moods</label>
-            <div class="grid grid-cols-3 gap-2">
-
-                @foreach (var mood in Enum.GetValues<SecondaryMood>())
-                {
-                    <label class="flex items-center space-x-2 text-sm">
-                        <input type="checkbox"
-                               value="@mood"
-                               checked="@journalForm.SecondaryMood.Contains(mood)"
-                               @onchange="e => ToggleSecondaryMood(mood, e)" />
-                        <span>@mood</span>
-                    </label>
-                }
-
-            </div>
-        </div>
-
-        <!-- Quill Editor -->
-        <div>
-            <label class="block text-sm font-medium mb-1">Content</label>
-            <div id="editorId" class="h-[250px] border rounded-lg"></div>
-        </div>
-
-        <!-- Save Button -->
-        <div class="flex justify-end">
-            <button @onclick="Save"
-                    class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg transition">
-                Save Journal
-            </button>
-        </div>
-
-        @if (!string.IsNullOrWhiteSpace(message))
-        {
-            <p class="text-green-600">@message</p>
-        }
-
     </div>
 
-    <hr />
+    <!-- Editor Card -->
+    <EditForm Model="journalForm" OnValidSubmit="Save">
+        <DataAnnotationsValidator />
 
-    <!-- Journal List -->
-    <h2 class="text-2xl font-bold">Your Journals</h2>
+        <div class="bg-white dark:bg-[#0d1117]
+                    border border-gray-200 dark:border-gray-800
+                    rounded-xl p-6 space-y-6">
 
-    @if (journals.Count == 0)
-    {
-        <p class="text-gray-500">No journals yet.</p>
-    }
-    else
-    {
-        <div class="grid gap-4">
-            @foreach (var j in journals)
+            <!-- Title -->
+            <div>
+                <label class="block text-sm font-medium mb-1
+                              text-gray-700 dark:text-gray-300">
+                    Title
+                </label>
+                <InputText class="w-full rounded-md border border-gray-300 dark:border-gray-700
+                           bg-white dark:bg-[#010409]
+                           px-3 py-2 text-sm
+                           text-gray-900 dark:text-gray-100
+                           focus:outline-none focus:ring-2 focus:ring-green-500"
+                           @bind-Value="journalForm.Title" />
+                <ValidationMessage For="() => journalForm.Title" />
+            </div>
+
+            <!-- Tag + Mood -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+                <div>
+                    <label class="block text-sm font-medium mb-1
+                                  text-gray-700 dark:text-gray-300">
+                        Tag
+                    </label>
+                    <InputSelect class="w-full rounded-md border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-300
+                               bg-white dark:bg-[#010409]
+                               px-3 py-2 text-sm"
+                                 @bind-Value="journalForm.Tag">
+                        @foreach (var tag in Enum.GetValues<Tags>())
+                        {
+                            <option value="@tag" class="text-gray-700 dark:text-gray-300">@tag</option>
+                        }
+                    </InputSelect>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium mb-1
+                                  text-gray-700 dark:text-gray-300">
+                        Primary Mood
+                    </label>
+                    <InputSelect class="w-full rounded-md border border-gray-300 dark:border-gray-700
+                               bg-white dark:bg-[#010409] text-gray-700 dark:text-gray-300
+                               px-3 py-2 text-sm"
+                                 @bind-Value="PrimaryMood">
+                        @foreach (var mood in Enum.GetValues<PrimaryMood>())
+                        {
+                            <option value="@mood" class="text-gray-700 dark:text-gray-300">@mood</option>
+                        }
+                    </InputSelect>
+                </div>
+
+            </div>
+
+            <!-- Secondary Mood -->
+            @if (SecondaryMoodMap.TryGetValue(journalForm.PrimaryMood, out var moods))
             {
-                <div class="bg-white p-4 rounded-xl shadow">
-                    <h4 class="text-lg font-semibold">@j.Title</h4>
-                    <p class="text-sm">😊 Primary: @j.PrimaryMood</p>
-                    <p class="text-sm">🎭 Secondary: @string.Join(", ", j.SecondaryMood)</p>
-                    <p class="text-xs text-gray-500">🏷️ @j.Tag</p>
+                <div>
+                    <p class="text-sm font-medium mb-2
+                                  text-gray-700 dark:text-gray-300">
+                        Secondary moods <span class="text-gray-500 dark:text-gray-100">  Max 2</span>
+                    </p>
+
+                    <div class="grid grid-cols-2 md:grid-cols-3 gap-2">
+                        @foreach (var mood in moods)
+                        {
+                            <label class="flex items-center gap-2 text-sm
+                                                  text-gray-600 dark:text-gray-400">
+                                <input type="checkbox"
+                                       class="rounded border-gray-300 dark:border-gray-600"
+                                       checked="@journalForm.SecondaryMood.Contains(mood)"
+                                       @onchange="e => ToggleSecondaryMood(mood, e)" />
+                                @mood
+                            </label>
+                        }
+                    </div>
                 </div>
             }
-        </div>
-    }
 
+            <!-- Editor -->
+            <div>
+                <label class="block text-sm font-medium mb-1
+                              text-gray-700 dark:text-gray-300">
+                    Content
+                </label>
+                <div id="editorId"
+                     class="h-[260px] text-gray-700 dark:text-gray-300
+                            bg-white dark:bg-[#010409]
+                            border border-gray-300 dark:border-gray-700">
+                </div>
+            </div>
+
+            <!-- Action -->
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <button type="submit"
+                        class="bg-green-600 hover:bg-green-700
+                               text-white text-sm font-medium
+                               px-5 py-2 rounded-md transition">
+                    Save Journal
+                </button>
+
+                @if (!string.IsNullOrWhiteSpace(message))
+                {
+                    <p class="text-green-600 text-sm md:text-base">@message</p>
+                }
+            </div>
+
+        </div>
+    </EditForm>
 </div>
 
 @code {
 
-    private string message = "";
-    private List<JournalModel> journals = new();
+    private string message = string.Empty;
 
-    // Bound model
-    private JournalModel journalForm = new()
+    private JournalModel journalForm = new();
+
+    private PrimaryMood _primaryMood;
+    private PrimaryMood PrimaryMood
     {
-        SecondaryMood = new List<SecondaryMood>()
-    };
-
-    protected override async Task OnInitializedAsync()
-    {
-        if (CurrentUserService.CurrentUser == null)
-            return;
-
-        journals = await JournalService.GetAllJournalsAsync(CurrentUserService.CurrentUser.Id);
+        get => _primaryMood;
+        set
+        {
+            if (_primaryMood != value)
+            {
+                _primaryMood = value;
+                journalForm.PrimaryMood = value;
+                journalForm.SecondaryMood.Clear();
+            }
+        }
     }
+
+    private readonly Dictionary<PrimaryMood, List<SecondaryMood>> SecondaryMoodMap = new()
+    {
+        { PrimaryMood.Positive, new() { SecondaryMood.Happy, SecondaryMood.Excited, SecondaryMood.Relaxed, SecondaryMood.Grateful, SecondaryMood.Confident } },
+        { PrimaryMood.Neutral,  new() { SecondaryMood.Calm, SecondaryMood.Thoughtful, SecondaryMood.Curious, SecondaryMood.Nostalgic, SecondaryMood.Bored } },
+        { PrimaryMood.Negative, new() { SecondaryMood.Sad, SecondaryMood.Angry, SecondaryMood.Stressed, SecondaryMood.Lonely, SecondaryMood.Anxious } }
+    };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
-        {
             await JS.InvokeVoidAsync("initQuill", "editorId");
-        }
     }
 
     private async Task Save()
     {
-        if (CurrentUserService.CurrentUser == null)
+        if (CurrentUserService.CurrentUser is null)
             return;
 
         journalForm.UserId = CurrentUserService.CurrentUser.Id;
         journalForm.Content = await JS.InvokeAsync<string>("getQuillHtml");
 
-        var result = await JournalService.AddJournalAsync(journalForm);
-        message = result?.Message ?? "Something went wrong";
+        if (string.IsNullOrWhiteSpace(journalForm.Content))
+            return;
 
-        journals = await JournalService.GetAllJournalsAsync(CurrentUserService.CurrentUser.Id);
+        var result = await JournalService.AddJournalAsync(journalForm);
+        message = result?.Message ?? "Journal saved successfully";
 
         ResetForm();
     }
@@ -163,8 +194,7 @@
     private void ToggleSecondaryMood(SecondaryMood mood, ChangeEventArgs e)
     {
         bool isChecked = (bool)e.Value!;
-
-        if (isChecked)
+        if (isChecked && !journalForm.SecondaryMood.Contains(mood))
             journalForm.SecondaryMood.Add(mood);
         else
             journalForm.SecondaryMood.Remove(mood);
@@ -172,11 +202,8 @@
 
     private void ResetForm()
     {
-        journalForm = new JournalModel
-        {
-            SecondaryMood = new List<SecondaryMood>()
-        };
-
+        journalForm = new JournalModel();
+        PrimaryMood = default;
         _ = JS.InvokeVoidAsync("clearQuill");
     }
 

@@ -19,7 +19,7 @@ window.getQuillHtml = () => {
 };
 
 window.setQuillHtml = (html) => {
-    quill.clipboard.dangerouslyPasteHTML(html);
+    quill.root.innerHTML = html;
 };
 
 

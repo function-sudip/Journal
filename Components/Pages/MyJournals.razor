@@ -1,0 +1,39 @@
+﻿@page "/myjournals"
+
+@inject CurrentUserService CurrentUserService
+@inject IJournalService JournalService
+
+
+<!-- Journal List -->
+<h2 class="text-2xl font-bold">My Journals</h2>
+
+@if (journals.Count == 0)
+{
+    <p class="text-gray-500">No journals yet.</p>
+}
+else
+{
+    <div class="grid gap-4">
+        @foreach (var j in journals)
+        {
+            <div class="bg-white p-4 rounded-xl shadow">
+                <h4 class="font-semibold">@j.Title</h4>
+                <p>😊 Primary: @j.PrimaryMood</p>
+                <p>🎭 Secondary: @string.Join(", ", j.SecondaryMood)</p>
+                <p>🏷️ @j.Tag</p>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private List<JournalModel> journals = new();
+    protected override async Task OnInitializedAsync()
+    {
+        if (CurrentUserService.CurrentUser == null)
+            return;
+
+        journals = await JournalService.GetAllJournalsAsync(
+            CurrentUserService.CurrentUser.Id);
+    }
+}

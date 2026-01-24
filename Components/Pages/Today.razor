@@ -1,0 +1,43 @@
+﻿<span class="text-gray-700 dark:text-gray-300 font-medium flex flex-col">
+    <span class="uppercase tracking-wide text-2xl">@currentDay</span>
+    <span class="ml-1 text-base font-semibold">@currentDate</span>
+</span>
+
+@code {
+    private string currentDay = "";
+    private string currentDate = "";
+    private System.Timers.Timer? timer;
+
+    protected override void OnInitialized()
+    {
+        UpdateDate(); 
+
+        timer = new System.Timers.Timer(60_000);
+        timer.Elapsed += TimerElapsed;
+        timer.AutoReset = true;
+        timer.Enabled = true;
+    }
+
+    private void TimerElapsed(object? sender, System.Timers.ElapsedEventArgs e)
+    {
+        UpdateDate();
+        InvokeAsync(StateHasChanged);
+    }
+
+    private void UpdateDate()
+    {
+        var now = DateTime.Now;
+        currentDay = now.ToString("dddd");      
+        currentDate = now.ToString("dd MMM yyyy");  
+    }
+
+    public void Dispose()
+    {
+        if (timer != null)
+        {
+            timer.Stop();
+            timer.Elapsed -= TimerElapsed;
+            timer.Dispose();
+        }
+    }
+}
