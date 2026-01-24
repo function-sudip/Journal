@@ -1,6 +1,7 @@
 ﻿@page "/myjournals"
 @inject IJournalService JournalService
 @inject CurrentUserService CurrentUserService
+@inject IJSRuntime JS
 
 <div class="max-w-5xl mx-auto p-6">
 
@@ -16,8 +17,7 @@
                @bind="searchText" />
 
         <select class="px-3 py-2 rounded-lg border dark:border-gray-700 bg-white dark:bg-[#0d1117] text-gray-900 dark:text-gray-100"
-                
-                @onchange="PageSizeChanged">
+                @bind="pageSize">
             <option value="5">5</option>
             <option value="10">10</option>
             <option value="20">20</option>
@@ -68,7 +68,8 @@
 
                             <button class="text-sm px-3 py-1 rounded-md border
                                        border-red-300 text-red-600
-                                       hover:bg-red-100 dark:hover:bg-red-900/30 transition">
+                                       hover:bg-red-100 dark:hover:bg-red-900/30 transition"
+                                    @onclick="() => DeleteJournal(j.Id)">
                                 Delete
                             </button>
                         </div>
@@ -140,11 +141,6 @@
     private bool HasPrevPage => currentPage > 1;
     private bool HasNextPage => currentPage * pageSize < totalJournals;
 
-    private async Task PageSizeChanged(ChangeEventArgs e)
-{
-    currentPage = 1; 
-    await LoadJournals();
-}
     protected override async Task OnInitializedAsync()
     {
         await LoadJournals();
@@ -165,11 +161,33 @@
         totalJournals = totalCount;
     }
 
+
     private async Task OnSearch()
     {
         currentPage = 1;
         await LoadJournals();
     }
+
+    private async Task DeleteJournal(Guid journalId)
+    {
+        string confirmed = await Application.Current!.MainPage!.DisplayPromptAsync(
+            title: "Confirm Delete",
+            message: "Enter CONFIRM to delete",
+            accept: "OK",
+            cancel: "Cancel",
+            placeholder: "CONFIRM"
+        );
+
+        if (confirmed == "CONFIRM")
+        {
+            await JournalService.DeleteJournalAsync(journalId);
+
+            await LoadJournals();
+        }
+
+        
+    }
+
 
     private async Task PrevPage()
     {

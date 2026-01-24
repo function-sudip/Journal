@@ -96,4 +96,18 @@ public class JournalService : IJournalService
         return (result, totalCount);
     }
 
+    public async Task DeleteJournalAsync(Guid journalId)
+    {
+        var journal = await _context.Journals.FindAsync(journalId);
+        if (journal == null) return;
+
+        journal.Title = string.Empty;
+        journal.Content = string.Empty;
+
+        journal.Deleted = true;
+        journal.UpdatedAt = DateTime.UtcNow;
+
+        await _context.SaveChangesAsync();
+    }
+
 }
