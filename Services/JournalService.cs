@@ -3,26 +3,21 @@ using OnePiece.Data;
 using OnePiece.Models;
 using OnePiece.Entities;
 using OnePiece.Enums;
+using OnePiece.Services;
 
 namespace OnePiece.Services;
 
 public class JournalService : IJournalService
 {
     private readonly AppDbContext _context;
-
-    public JournalService(AppDbContext context)
+    private readonly CurrentUserService currentUser;
+    public JournalService(AppDbContext context, CurrentUserService currentUserService)
     {
         _context = context;
+        currentUser = currentUserService;
     }
     public async Task<JournalModel?> AddJournalAsync(JournalModel data)
     {
-        if (data.SecondaryMood.Count > 2)
-        {
-            return new JournalModel
-            {
-                Message = "You can select at most 2 secondary moods."
-            };
-        }
 
         var journal = new Journal
         {
@@ -43,15 +38,17 @@ public class JournalService : IJournalService
         data.Message = "Journal saved successfully";
         return data;
     }
-
+    
     public async Task<(List<JournalModel> Journals, int TotalCount)> GetAllJournalsAsync(
-        Guid? userId = null,
         string searchInput = "",
         int page = 1,
         int pageSize = 5)
     {
+
+        Guid? userId = currentUser.CurrentUser?.Id;
+
         var query = _context.Journals
-            .Where(j => !j.Deleted);
+                .Where(j => !j.Deleted);
 
         if (userId.HasValue)
         {
@@ -108,6 +105,31 @@ public class JournalService : IJournalService
         journal.UpdatedAt = DateTime.UtcNow;
 
         await _context.SaveChangesAsync();
+    }
+    public async Task<JournalModel?> GetJournalByIdAsync(Guid id)
+    {
+        var journal = await _context.Journals
+            .Where(j => !j.Deleted)
+            .FirstOrDefaultAsync(j => j.Id == id);
+
+        if (journal == null) return null;
+
+        return new JournalModel
+        {
+            Id = journal.Id,
+            UserId = journal.UserId,
+            Title = journal.Title,
+            Content = journal.Content,
+            Tag = journal.Tag,
+            PrimaryMood = Enum.Parse<PrimaryMood>(journal.PrimaryMood),
+            SecondaryMood = string.IsNullOrWhiteSpace(journal.SecondaryMood)
+                ? new List<SecondaryMood>()
+                : journal.SecondaryMood.Split(',', StringSplitOptions.RemoveEmptyEntries)
+                    .Select(Enum.Parse<SecondaryMood>)
+                    .ToList(),
+            CreatedAt = journal.CreatedAt,
+            UpdatedAt = journal.UpdatedAt
+        };
     }
 
 }

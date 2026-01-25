@@ -80,6 +80,13 @@ h1:focus {
     list-style: disc;
     padding-left: 3rem;
 }
+.prose H1 {
+    font-size: 30px;
+}
+.prose H2 {
+    font-size: 26px;
+}
+
 
 
 
