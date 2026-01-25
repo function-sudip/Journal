@@ -14,20 +14,19 @@
         <input type="text"
                class="flex-1 px-4 py-2 rounded-lg border dark:border-gray-700 bg-white dark:bg-[#0d1117] text-gray-900 dark:text-gray-100"
                placeholder="Search journals..."
-               @bind="searchText" />
+               @bind="searchText"
+               @bind:after="OnSearch" />
 
         <select class="px-3 py-2 rounded-lg border dark:border-gray-700 bg-white dark:bg-[#0d1117] text-gray-900 dark:text-gray-100"
-                @bind="pageSize">
-            <option value="5">5</option>
-            <option value="10">10</option>
-            <option value="20">20</option>
+                @bind="pageSize"
+                @bind:after="OnSearch">
+            <option value="5" >5</option>
+            <option value="10" >10</option>
+            <option value="20" >20</option>
             <option value="1000">All</option>
         </select>
 
-        <button class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition"
-                @onclick="OnSearch">
-            Search
-        </button>
+       
     </div>
 
     @if (journals == null)
@@ -117,7 +116,7 @@
         </div>
 
         <!-- Pagination -->
-        <div class="mt-6 flex justify-center gap-2 text-gray-700 dark:text-gray-300">
+        <div class="mt-6 flex items-center justify-center gap-2 text-gray-700 dark:text-gray-300 ">
             <button class="px-3 py-1 border rounded hover:bg-gray-100 dark:hover:bg-gray-800" @onclick="PrevPage" disabled="@(!HasPrevPage)">
                 Previous
             </button>
@@ -184,8 +183,6 @@
 
             await LoadJournals();
         }
-
-        
     }
 
 
