@@ -81,7 +81,7 @@ public class JournalService : IJournalService
             UserId = j.UserId,
             Title = j.Title,
             Content = j.Content,
-            Tag = Enum.Parse<Tags>(j.Tag),
+            Tag = j.Tag,
             PrimaryMood = Enum.Parse<PrimaryMood>(j.PrimaryMood),
             SecondaryMood = string.IsNullOrWhiteSpace(j.SecondaryMood)
                 ? new List<SecondaryMood>()

@@ -54,15 +54,32 @@
                                   text-gray-700 dark:text-gray-300">
                         Tag
                     </label>
-                    <InputSelect class="w-full rounded-md border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-300
-                               bg-white dark:bg-[#010409]
-                               px-3 py-2 text-sm"
+                    <InputSelect class="w-full rounded-md border border-gray-300 dark:border-gray-700
+                   bg-white dark:bg-[#010409]
+                   px-3 py-2 text-sm text-gray-700 dark:text-gray-300"
                                  @bind-Value="journalForm.Tag">
+
                         @foreach (var tag in Enum.GetValues<Tags>())
                         {
-                            <option value="@tag" class="text-gray-700 dark:text-gray-300">@tag</option>
+                            <option value="@tag">@tag</option>
                         }
+
+                        <option value="custom">Custom</option>
                     </InputSelect>
+                    @if (journalForm.Tag == "custom")
+                    {
+                        <div class="mt-2">
+                            <InputText class="w-full rounded-md border border-gray-300 dark:border-gray-700
+                               bg-white dark:bg-[#010409]
+                               px-3 py-2 text-sm
+                               text-gray-900 dark:text-gray-100"
+                                       placeholder="Enter custom tag..."
+                                       @bind-Value="CustomTag" />
+                        </div>
+                    }
+
+
+
                 </div>
 
                 <div>
@@ -146,6 +163,7 @@
 
     private JournalModel journalForm = new();
 
+    public string? CustomTag { get; set; }
     private PrimaryMood _primaryMood;
     private PrimaryMood PrimaryMood
     {
@@ -184,6 +202,7 @@
 
         if (string.IsNullOrWhiteSpace(journalForm.Content))
             return;
+        journalForm.Tag = journalForm.Tag?.ToString() == "custom" ? CustomTag: journalForm.Tag?.ToString();
 
         var result = await JournalService.AddJournalAsync(journalForm);
         message = result?.Message ?? "Journal saved successfully";

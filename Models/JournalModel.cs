@@ -15,7 +15,7 @@ public class JournalModel
     
     public string Content { get; set; } = string.Empty;
     [Required(ErrorMessage = "You must set tag")]
-    public Tags Tag { get; set; }
+    public string Tag { get; set; }
     [Required]
     public PrimaryMood PrimaryMood { get; set; } 
 
