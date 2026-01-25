@@ -1,7 +1,10 @@
 ﻿using Microsoft.Extensions.Logging;
 using OnePiece.Services;
 using OnePiece.Data;
+using OnePiece.Models;
+using QuestPDF.Infrastructure;
 namespace OnePiece
+
 {
     public static class MauiProgram
     {
@@ -29,6 +32,9 @@ namespace OnePiece
             builder.Services.AddScoped<IUserService, UserService>();
             builder.Services.AddScoped<IJournalService, JournalService>();
             builder.Services.AddScoped<CurrentUserService>();
+            builder.Services.AddScoped<DownloadService>();
+
+            QuestPDF.Settings.License = LicenseType.Community;
 
             var app = builder.Build();
 

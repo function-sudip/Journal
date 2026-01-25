@@ -13,7 +13,8 @@ public class Journal
     public string PrimaryMood { get; set; } = string.Empty;
     public string SecondaryMood { get; set; } = string.Empty;
     public bool Deleted { get; set; } = false;
+    public bool Updated { get; set; } = false;
     public DateTime CreatedAt { get; set; }
-    public DateTime UpdatedAt { get; set; }
+    
     
 }

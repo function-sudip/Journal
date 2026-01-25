@@ -3,7 +3,6 @@ using OnePiece.Data;
 using OnePiece.Models;
 using OnePiece.Entities;
 using OnePiece.Enums;
-using OnePiece.Services;
 
 namespace OnePiece.Services;
 
@@ -29,7 +28,6 @@ public class JournalService : IJournalService
             PrimaryMood = data.PrimaryMood.ToString(),
             SecondaryMood = string.Join(",", data.SecondaryMood),
             CreatedAt = DateTime.Now,
-            UpdatedAt = DateTime.Now
         };
 
         _context.Journals.Add(journal);
@@ -87,7 +85,6 @@ public class JournalService : IJournalService
                     .Select(Enum.Parse<SecondaryMood>)
                     .ToList(),
             CreatedAt = j.CreatedAt,
-            UpdatedAt = j.UpdatedAt
         }).ToList();
 
         return (result, totalCount);
@@ -102,7 +99,6 @@ public class JournalService : IJournalService
         journal.Content = string.Empty;
 
         journal.Deleted = true;
-        journal.UpdatedAt = DateTime.UtcNow;
 
         await _context.SaveChangesAsync();
     }
@@ -128,7 +124,6 @@ public class JournalService : IJournalService
                     .Select(Enum.Parse<SecondaryMood>)
                     .ToList(),
             CreatedAt = journal.CreatedAt,
-            UpdatedAt = journal.UpdatedAt
         };
     }
 

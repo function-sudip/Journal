@@ -126,6 +126,8 @@
         <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
         <PackageReference Include="Microsoft.AspNetCore.Components.WebView.Maui" Version="$(MauiVersion)" />
         <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="9.0.8" />
+        <PackageReference Include="PuppeteerSharp" Version="20.2.5" />
+        <PackageReference Include="QuestPDF" Version="2025.12.3" />
     </ItemGroup>
 
 </Project>
