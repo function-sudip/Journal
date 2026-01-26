@@ -1,10 +1,16 @@
 ﻿@page "/calendar"
 @inject IJournalService JournalService
+@inject NavigationManager Navigate
+@inject IJSRuntime JS
 
-<div class="max-w-sm md:max-w-md p-6 transition-all duration-200 ease-out">
+
+<div class="px-10">
+
+<div class="max-w-4xl mx-auto mt-10  p-6 transition-all duration-200 ease-out border border-gray-200 dark:border-gray-800 max-md:mt-5
+                rounded-xl">
 
     @* date control *@
-    <div class="flex items-center justify-between mb-6">
+    <div class="flex items-center justify-between mb-6 ">
         <button @onclick="PreviousMonth"
                 class="px-4 py-2 rounded-lg bg-gray-200 dark:bg-[#161b22] hover:bg-gray-300 dark:hover:bg-[#1f2937]">
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" class="bi bi-caret-left-fill" viewBox="0 0 16 16">
@@ -39,7 +45,8 @@
             bool hasJournal = JournalDates.Contains(date.Date);
             bool isCurrentMonth = date.Month == CurrentMonth.Month;
 
-            <div class="h-10 max-md:h-7 flex items-center justify-center rounded-lg cursor-pointer max-md:text-md transition-all duration-200 ease-out
+            <div @onclick="() => OnDateClicked(date)"
+                class="h-16 max-md:h-12 flex items-center justify-center rounded-lg cursor-pointer max-md:text-md transition-all duration-200 ease-out
                         @(hasJournal
                             ? "bg-green-500 text-white font-bold hover:bg-green-600"
                             : isCurrentMonth
@@ -48,13 +55,15 @@
                 @date.Day
             </div>
         }
-
     </div>
 </div>
-
+</div>
 @code {
 
     private DateTime CurrentMonth = DateTime.Today;
+
+    private Guid journalId;
+
 
     private List<DateTime> CalendarDates = new();
     private HashSet<DateTime> JournalDates = new();
@@ -96,4 +105,33 @@
         CurrentMonth = CurrentMonth.AddMonths(1);
         GenerateCalendar();
     }
+    private async Task OnDateClicked(DateTime date)
+    {
+        var start = date.Date;
+        var end = date.Date.AddDays(1);
+
+        var journals = await JournalService.GetJournalByDateRangeAsync(start, end);
+
+        if (!journals.Any())
+        {
+            showAlert(date);
+            return;
+        }
+            
+
+        journalId = journals.First().Id;
+
+        
+
+        Navigate.NavigateTo($"/myjournals/{journalId}");
+    }
+
+    async void showAlert(DateTime date)
+    {
+        await Application.Current?.MainPage?.DisplayAlert(
+                title: "Journal not found",
+                message: $"The journal was not save \nor has been removed on {date:MMMM dd, yyyy}",
+                cancel: "Ok");
+    }
+
 }

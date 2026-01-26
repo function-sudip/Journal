@@ -1,9 +1,10 @@
-﻿using QuestPDF.Fluent;
+﻿using OnePiece.Models;
+using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 using System.Text.RegularExpressions;
 
-namespace OnePiece.Models;
+namespace OnePiece.Services;
 
 public class DownloadService : IDocument
 {
@@ -116,7 +117,7 @@ public class DownloadService : IDocument
 
     public byte[] GetPdfBytes()
     {
-        using var ms = new System.IO.MemoryStream();
+        using var ms = new MemoryStream();
         this.GeneratePdf(ms);
         return ms.ToArray();
     }

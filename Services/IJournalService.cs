@@ -9,5 +9,6 @@ public interface IJournalService
     Task DeleteJournalAsync(Guid journalId);
     Task<JournalModel?> GetJournalByIdAsync(Guid journalId);
     Task<List<DateTime>> GetJournalDatesAsync();
+    Task<List<JournalModel>> GetJournalByDateRangeAsync(DateTime start, DateTime end);
 
 }

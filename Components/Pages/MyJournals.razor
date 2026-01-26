@@ -10,7 +10,7 @@
         My Journals
     </h1>
 
-    <!-- Search & Limit -->
+    @* search and limit *@
     <div class="flex flex-col sm:flex-row gap-2 mb-6 items-center">
         <input type="text"
                class="flex-1 px-4 py-2 rounded-lg border dark:border-gray-700 bg-white dark:bg-[#0d1117] text-gray-900 dark:text-gray-100"
@@ -44,12 +44,12 @@
 
             @foreach (var j in journals)
             {
-                <div class="bg-white dark:bg-[#161b22] border dark:border-gray-700 rounded-xl p-5 shadow-sm hover:shadow-md transition"
-                     @onclick="() => ReadJournal(j.Id)">
+                <div class="bg-white dark:bg-[#161b22] border dark:border-gray-700 rounded-xl p-5 shadow-sm hover:shadow-md transition">
 
                     <div class="flex w-full justify-between">
                         <div>
-                            <h2 class="text-xl font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer">
+                            <h2 class="text-xl font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                                @onclick="() => ReadJournal(j.Id)">
                                 @j.Title
                             </h2>
 
@@ -59,7 +59,7 @@
                         </div>
 
 
-                        <!-- Actions -->
+                        @* Actions *@
                         <div class="flex gap-2 max-h-8">
                             <button class="text-sm px-3 py-1 rounded-md border
                                        border-green-300 text-green-600 dark:border-green-600
@@ -76,7 +76,7 @@
                         </div>
                     </div>
 
-                    <!-- Tags & Moods -->
+                    @* Tags and mood *@
                     <div class="mt-3 flex flex-wrap gap-2 text-sm">
 
                         <!-- Tag -->
@@ -86,14 +86,14 @@
                             #@j.Tag
                         </span>
 
-                        <!-- Primary Mood -->
+                        @* primary mood *@
                         <span class="px-2.5 py-0.5 rounded-full border
                                  border-green-400/40 text-green-600 dark:text-green-400
                                  bg-green-50/40 dark:bg-transparent">
                             @j.PrimaryMood
                         </span>
 
-                        <!-- Secondary Moods -->
+                        @* secondary moods *@
                         @foreach (var mood in j.SecondaryMood)
                         {
                             <span class="px-2.5 py-0.5 rounded-full border
@@ -105,7 +105,7 @@
                     </div>
 
 
-                    <!-- Content Preview -->
+                    @* content preview *@
                     <p class="mt-3 text-gray-700 dark:text-gray-300 line-clamp-1">
                         @((MarkupString)j.Content)
                     </p>
@@ -115,7 +115,7 @@
             }
         </div>
 
-        <!-- Pagination -->
+        @* pagination *@
         <div class="mt-6 flex items-center justify-center gap-2 text-gray-700 dark:text-gray-300 ">
             <button class="px-3 py-1 border rounded hover:bg-gray-100 dark:hover:bg-gray-800" @onclick="PrevPage" disabled="@(!HasPrevPage)">
                 Previous

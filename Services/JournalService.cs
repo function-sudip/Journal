@@ -28,6 +28,7 @@ public class JournalService : IJournalService
             PrimaryMood = data.PrimaryMood.ToString(),
             SecondaryMood = string.Join(",", data.SecondaryMood),
             CreatedAt = DateTime.Now,
+            UpdatedAt = DateTime.Now,
         };
 
         _context.Journals.Add(journal);
@@ -125,6 +126,7 @@ public class JournalService : IJournalService
                     .Select(Enum.Parse<SecondaryMood>)
                     .ToList(),
             CreatedAt = journal.CreatedAt,
+            UpdatedAt = journal.UpdatedAt,
         };
     }
     public async Task<List<DateTime>> GetJournalDatesAsync()
@@ -140,6 +142,42 @@ public class JournalService : IJournalService
             .Distinct()
             .ToListAsync();
     }
+
+    public async Task<List<JournalModel>> GetJournalByDateRangeAsync(DateTime start, DateTime end)
+    {
+        Guid userId = currentUser.CurrentUser!.Id;
+
+        var journals = await _context.Journals
+            .Where(j =>
+                !j.Deleted &&
+                j.UserId == userId &&
+                j.CreatedAt >= start &&
+                j.CreatedAt < end
+            )
+            .OrderByDescending(j => j.CreatedAt)
+            .ToListAsync();
+
+        return journals.Select(j => new JournalModel
+        {
+            Id = j.Id,
+            UserId = j.UserId,
+            Title = j.Title,
+            Content = j.Content,
+            Tag = j.Tag,
+            PrimaryMood = Enum.Parse<PrimaryMood>(j.PrimaryMood),
+            SecondaryMood = string.IsNullOrWhiteSpace(j.SecondaryMood)
+                ? new List<SecondaryMood>()
+                : j.SecondaryMood
+                    .Split(',', StringSplitOptions.RemoveEmptyEntries)
+                    .Select(Enum.Parse<SecondaryMood>)
+                    .ToList(),
+            CreatedAt = j.CreatedAt
+        }).ToList();
+    }
+
+
+
+
 
 
 }

@@ -23,6 +23,6 @@ public class JournalModel
     public List<SecondaryMood> SecondaryMood { get; set; } = new();
     public bool Deleted { get; set; } = false;
     public DateTime CreatedAt { get; set; } = DateTime.Now;
-    public bool UpdatedAt { get; set; } = false;
+    public DateTime UpdatedAt { get; set; } = DateTime.Now;
     public string Message {  get; set; } = string.Empty;
 }

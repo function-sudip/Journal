@@ -1,7 +1,6 @@
 ﻿using Microsoft.Extensions.Logging;
 using OnePiece.Services;
 using OnePiece.Data;
-using OnePiece.Models;
 using QuestPDF.Infrastructure;
 namespace OnePiece
 

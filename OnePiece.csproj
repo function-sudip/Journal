@@ -109,9 +109,6 @@
       <Compile Remove="Models\UserModel.cs" />
     </ItemGroup>
 
-    <ItemGroup>
-      <Content Remove="Components\Pages\Home.razor" />
-    </ItemGroup>
 
     <ItemGroup>
       <None Include="wwwroot\js\quill-editor.js" />
