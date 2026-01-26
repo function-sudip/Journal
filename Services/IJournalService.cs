@@ -8,6 +8,6 @@ public interface IJournalService
         int pageSize = 5);
     Task DeleteJournalAsync(Guid journalId);
     Task<JournalModel?> GetJournalByIdAsync(Guid journalId);
-  
+    Task<List<DateTime>> GetJournalDatesAsync();
 
 }

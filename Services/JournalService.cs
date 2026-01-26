@@ -90,6 +90,7 @@ public class JournalService : IJournalService
         return (result, totalCount);
     }
 
+
     public async Task DeleteJournalAsync(Guid journalId)
     {
         var journal = await _context.Journals.FindAsync(journalId);
@@ -126,5 +127,19 @@ public class JournalService : IJournalService
             CreatedAt = journal.CreatedAt,
         };
     }
+    public async Task<List<DateTime>> GetJournalDatesAsync()
+    {
+        Guid? userId = currentUser.CurrentUser?.Id;
+
+        var query = _context.Journals
+            .Where(j => j.UserId == userId.Value);
+
+
+        return await query
+            .Select(j => j.CreatedAt.Date)
+            .Distinct()
+            .ToListAsync();
+    }
+
 
 }
