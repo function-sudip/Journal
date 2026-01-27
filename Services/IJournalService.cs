@@ -1,4 +1,5 @@
 ﻿using OnePiece.Models;
+using OnePiece.Enums;
 
 namespace OnePiece.Services;
 public interface IJournalService
@@ -10,5 +11,6 @@ public interface IJournalService
     Task<JournalModel?> GetJournalByIdAsync(Guid journalId);
     Task<List<DateTime>> GetJournalDatesAsync();
     Task<List<JournalModel>> GetJournalByDateRangeAsync(DateTime start, DateTime end);
+
 
 }

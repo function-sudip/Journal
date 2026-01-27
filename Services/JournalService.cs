@@ -173,7 +173,11 @@ public class JournalService : IJournalService
                     .ToList(),
             CreatedAt = j.CreatedAt
         }).ToList();
+
+
     }
+
+
 
 
 

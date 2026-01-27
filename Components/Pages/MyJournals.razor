@@ -4,7 +4,7 @@
 @inject IJSRuntime JS
 @inject NavigationManager Navigate
 
-<div class="max-w-5xl mx-auto p-6">
+<div class="w-full mx-auto p-6">
 
     <h1 class="text-3xl font-bold mb-6 text-gray-900 dark:text-gray-100">
         My Journals
@@ -21,100 +21,197 @@
         <select class="px-3 py-2 h-full rounded-lg border dark:border-gray-700 bg-white dark:bg-[#0d1117] text-gray-900 dark:text-gray-100"
                 @bind="pageSize"
                 @bind:after="OnSearch">
-            <option value="5" >5</option>
-            <option value="10" >10</option>
-            <option value="20" >20</option>
+            <option value="5">5</option>
+            <option value="10">10</option>
+            <option value="20">20</option>
             <option value="1000">All</option>
         </select>
 
-       
+
     </div>
 
     @if (journals == null)
     {
         <p>Loading...</p>
     }
-    else if (!journals.Any())
-    {
-        <p class="text-gray-500">No journals found.</p>
-    }
+    
     else
     {
-        <div class="space-y-4">
-
-            @foreach (var j in journals)
+        <div class="flex">
+        if (!journals.Any())
+        {
+            <p class="text-gray-500">No journals found.</p>
+        }
+       
+            else
             {
-                <div class="bg-white dark:bg-[#161b22] border dark:border-gray-700 rounded-xl p-5 shadow-sm hover:shadow-md transition">
+            <div class="space-y-4 w-full">
 
-                    <div class="flex w-full justify-between">
-                        <div>
-                            <h2 class="text-xl font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
-                                @onclick="() => ReadJournal(j.Id)">
-                                @j.Title
-                            </h2>
+                @foreach (var j in journals)
+                {
+                    <div class="bg-white dark:bg-[#161b22] border dark:border-gray-700 rounded-xl p-5 shadow-sm hover:shadow-md transition">
 
-                            <span class="text-xs text-gray-500 dark:text-gray-400">
-                                Created on @j.CreatedAt.ToString("dd MMM yyyy")
-                            </span>
+                        <div class="flex w-full justify-between">
+                            <div>
+                                <h2 class="text-xl font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                                    @onclick="() => ReadJournal(j.Id)">
+                                    @j.Title
+                                </h2>
+
+                                <span class="text-xs text-gray-500 dark:text-gray-400">
+                                    Created on @j.CreatedAt.ToString("dd MMM yyyy")
+                                </span>
+                            </div>
+
+
+                            @* Actions *@
+                            <div class="flex gap-2 max-h-8">
+                                <button class="text-sm px-3 py-1 rounded-md border
+                                               border-green-300 text-green-600 dark:border-green-600
+                                               hover:bg-green-100 dark:hover:bg-green-900/30 transition">
+                                    Edit
+                                </button>
+
+                                <button class="text-sm px-3 py-1 rounded-md border
+                                               border-red-300 text-red-600 dark:border-red-600
+                                               hover:bg-red-100 dark:hover:bg-red-900/30 transition"
+                                        @onclick="() => DeleteJournal(j.Id)">
+                                    Delete
+                                </button>
+                            </div>
                         </div>
 
+                        @* Tags and mood *@
+                        <div class="mt-3 flex flex-wrap gap-2 text-sm">
 
-                        @* Actions *@
-                        <div class="flex gap-2 max-h-8">
-                            <button class="text-sm px-3 py-1 rounded-md border
-                                       border-green-300 text-green-600 dark:border-green-600
-                                       hover:bg-green-100 dark:hover:bg-green-900/30 transition">
-                                Edit
-                            </button>
-
-                            <button class="text-sm px-3 py-1 rounded-md border
-                                       border-red-300 text-red-600 dark:border-red-600
-                                       hover:bg-red-100 dark:hover:bg-red-900/30 transition"
-                                    @onclick="() => DeleteJournal(j.Id)">
-                                Delete
-                            </button>
-                        </div>
-                    </div>
-
-                    @* Tags and mood *@
-                    <div class="mt-3 flex flex-wrap gap-2 text-sm">
-
-                        <!-- Tag -->
-                        <span class="px-2.5 py-0.5 rounded-full border
-                                 border-purple-400/40 text-purple-600 dark:text-purple-400
-                                 bg-purple-50/40 dark:bg-transparent">
-                            #@j.Tag
-                        </span>
-
-                        @* primary mood *@
-                        <span class="px-2.5 py-0.5 rounded-full border
-                                 border-green-400/40 text-green-600 dark:text-green-400
-                                 bg-green-50/40 dark:bg-transparent">
-                            @j.PrimaryMood
-                        </span>
-
-                        @* secondary moods *@
-                        @foreach (var mood in j.SecondaryMood)
-                        {
+                            <!-- Tag -->
                             <span class="px-2.5 py-0.5 rounded-full border
-                                             border-gray-400/40 text-gray-700 dark:text-gray-300
-                                             bg-gray-100/40 dark:bg-transparent">
-                                @mood
+                                         border-purple-400/40 text-purple-600 dark:text-purple-400
+                                         bg-purple-50/40 dark:bg-transparent">
+                                #@j.Tag
                             </span>
+
+                            @* primary mood *@
+                            <span class="px-2.5 py-0.5 rounded-full border
+                                         border-green-400/40 text-green-600 dark:text-green-400
+                                         bg-green-50/40 dark:bg-transparent">
+                                @j.PrimaryMood
+                            </span>
+
+                            @* secondary moods *@
+                            @foreach (var mood in j.SecondaryMood)
+                            {
+                                <span class="px-2.5 py-0.5 rounded-full border
+                                                         border-gray-400/40 text-gray-700 dark:text-gray-300
+                                                         bg-gray-100/40 dark:bg-transparent">
+                                    @mood
+                                </span>
+                            }
+                        </div>
+
+
+                        @* content preview *@
+                        <p class="mt-3 text-gray-700 dark:text-gray-300 line-clamp-1">
+                            @((MarkupString)j.Content)
+                        </p>
+
+
+                    </div>
+                }
+            </div>
+            }
+            @* filter *@
+
+            <div class="w-[300px] ml-6 p-4 rounded-lg border
+                bg-white dark:bg-[#0d1117]
+                border-gray-200 dark:border-gray-800
+                shadow-sm space-y-5">
+
+                <h3 class="text-sm font-semibold text-gray-900 dark:text-gray-100 border-b pb-2 dark:border-gray-800">
+                    Filter Journals
+                </h3>
+
+                <!-- Date Range -->
+                <div class="space-y-1">
+                    <label class="text-xs font-medium text-gray-600 dark:text-gray-400" >Date range</label>
+                    <input type="date" @bind-value="fromDate" class="w-full px-3 py-1.5 rounded-md border
+                bg-white dark:bg-[#010409]
+                border-gray-300 dark:border-gray-700
+                text-sm text-gray-900 dark:text-gray-100" />
+
+                    <input type="date" @bind-value="toDate" class="w-full px-3 py-1.5 rounded-md border
+                bg-white dark:bg-[#010409]
+                border-gray-300 dark:border-gray-700
+                text-sm text-gray-900 dark:text-gray-100" />
+                </div>
+
+                <!-- Tag -->
+                <div class="space-y-1">
+                    <label class="text-xs font-medium text-gray-600 dark:text-gray-400">Tag</label>
+                    <select @bind="selectedTag" class="w-full px-3 py-1.5 rounded-md border
+                                bg-white dark:bg-[#010409]
+                                border-gray-300 dark:border-gray-700
+                                text-sm text-gray-900 dark:text-gray-100">
+                        <option value="">All</option>
+                        @foreach (var tag in Enum.GetValues<Tags>())
+                        {
+                            <option value="@tag">@tag</option>
+                        }
+                    </select>
+                </div>
+                <!-- Primary Mood -->
+                <div class="space-y-1">
+                    <label class="text-xs font-medium text-gray-600 dark:text-gray-400">Primary mood</label>
+                    <div class="max-h-32 overflow-y-auto space-y-1 text-sm">
+                        @foreach (var mood in Enum.GetValues<PrimaryMood>())
+                        {
+                            <label class="flex items-center gap-2 text-gray-700 dark:text-gray-300 cursor-pointer">
+                                <input type="checkbox"
+                                       class="accent-blue-600"
+                                       checked="@selectedPrimaryMoods.Contains(mood)"
+                                       @onchange="e => TogglePrimary(mood, (bool)e.Value!)" />
+                                <span>@mood</span>
+                            </label>
                         }
                     </div>
-
-
-                    @* content preview *@
-                    <p class="mt-3 text-gray-700 dark:text-gray-300 line-clamp-1">
-                        @((MarkupString)j.Content)
-                    </p>
-                    
-
                 </div>
-            }
-        </div>
 
+                <!-- Secondary Mood -->
+                <div class="space-y-1">
+                    <label class="text-xs font-medium text-gray-600 dark:text-gray-400">Secondary mood</label>
+                    <div class="text-sm flex flex-wrap gap-2">
+                        @foreach (var mood in Enum.GetValues<SecondaryMood>())
+                        {
+                            <label class="flex items-center gap-2 text-gray-700 dark:text-gray-300 cursor-pointer">
+                                <input type="checkbox"
+                                       class="accent-gray-500"
+                                       checked="@selectedSecondaryMoods.Contains(mood)"
+                                       @onchange="e => ToggleSecondary(mood, (bool)e.Value!)" />
+                                <span>@mood</span>
+                            </label>
+                        }
+                    </div>
+                </div>
+
+                <!-- Actions -->
+                <div class="flex gap-2 pt-2 border-t dark:border-gray-800">
+                    <button class="flex-1 px-3 py-1.5 rounded-md text-sm
+                           bg-[#2da44e] text-white hover:bg-[#2c974b]"
+                    @onclick="ApplyFilters"
+                    >
+                        Apply
+                    </button>
+                    <button class="flex-1 px-3 py-1.5 rounded-md text-sm
+                           border border-gray-300 dark:border-gray-700
+                            dark:text-gray-200 text-gray-800
+                           hover:bg-gray-100 dark:hover:bg-[#161b22]"
+                            @onclick="ClearFilters">
+                        Clear
+                    </button>
+                </div>
+            </div>
+
+        </div>
         @* pagination *@
         <div class="mt-6 flex items-center justify-center gap-2 text-gray-700 dark:text-gray-300 ">
             <button class="px-3 py-1 border rounded hover:bg-gray-100 dark:hover:bg-gray-800" @onclick="PrevPage" disabled="@(!HasPrevPage)">
@@ -140,6 +237,17 @@
     private bool HasPrevPage => currentPage > 1;
     private bool HasNextPage => currentPage * pageSize < totalJournals;
 
+
+    private DateTime? fromDate;
+    private DateTime? toDate;
+
+    private Tags? selectedTag;
+    private HashSet<PrimaryMood> selectedPrimaryMoods = new();
+    private HashSet<SecondaryMood> selectedSecondaryMoods = new();
+
+
+
+
     protected override async Task OnInitializedAsync()
     {
         await LoadJournals();
@@ -157,6 +265,21 @@
 
         journals = items;
         totalJournals = totalCount;
+    }
+    private void TogglePrimary(PrimaryMood mood, bool isChecked)
+    {
+        if (isChecked)
+            selectedPrimaryMoods.Add(mood);
+        else
+            selectedPrimaryMoods.Remove(mood);
+    }
+
+    private void ToggleSecondary(SecondaryMood mood, bool isChecked)
+    {
+        if (isChecked)
+            selectedSecondaryMoods.Add(mood);
+        else
+            selectedSecondaryMoods.Remove(mood);
     }
 
 
@@ -204,5 +327,42 @@
             currentPage++;
             await LoadJournals();
         }
+    }
+    private async Task ApplyFilters()
+    {
+        if (CurrentUserService.CurrentUser == null)
+            return;
+
+        currentPage = 1;
+
+        var (items, _) = await JournalService.GetAllJournalsAsync(
+            searchText,
+            page: 1,
+            pageSize: 1000
+        );
+
+        journals = items
+            .Where(j =>
+                (!fromDate.HasValue || j.CreatedAt.Date >= fromDate.Value.Date) &&
+                (!toDate.HasValue || j.CreatedAt.Date <= toDate.Value.Date) &&
+                (!selectedTag.HasValue || j.Tag == selectedTag.ToString()) &&
+                (!selectedPrimaryMoods.Any() || selectedPrimaryMoods.Contains(j.PrimaryMood)) &&
+                (!selectedSecondaryMoods.Any() ||
+                    j.SecondaryMood.Any(m => selectedSecondaryMoods.Contains(m)))
+            )
+            .ToList();
+
+        totalJournals = journals.Count;
+    }
+
+
+
+    private void ClearFilters()
+    {
+        fromDate = null;
+        toDate = null;
+        selectedTag = null;
+        selectedPrimaryMoods.Clear();
+        selectedSecondaryMoods.Clear();
     }
 }
