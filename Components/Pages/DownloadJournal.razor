@@ -1,0 +1,77 @@
+﻿@page "/download"
+
+@inject IJournalService JournalService
+@inject IJSRuntime JS
+
+<div class="px-4 md:px-10">
+    <div class="max-w-3xl mx-auto mt-10 p-6 bg-white dark:bg-[#0f1115] border border-gray-200 dark:border-gray-800 rounded-xl shadow-md transition-all duration-200 ease-out">
+        <h3 class="text-2xl font-semibold mb-6 text-gray-800 dark:text-gray-100">
+            Download Journal
+        </h3>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+            <div>
+                <label class="block text-gray-700 dark:text-gray-300 mb-1">Start Date</label>
+                <input type="date"
+                       @bind-value="start"
+                       @bind-value:event="oninput"
+                       class="w-full p-2 border rounded-lg border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-[#161b22] text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-green-500" />
+            </div>
+
+            <div>
+                <label class="block text-gray-700 dark:text-gray-300 mb-1">End Date</label>
+                <input type="date"
+                       @bind-value="end"
+                       @bind-value:event="oninput"
+                       class="w-full p-2 border rounded-lg border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-[#161b22] text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-green-500" />
+            </div>
+        </div>
+
+        <button @onclick="DownloadJournals"
+                class="px-6 py-2 bg-green-600 hover:bg-green-700 text-white font-medium rounded-lg shadow-md transition-colors duration-200">
+            Download
+        </button>
+
+        @if (journals?.Any() == true)
+        {
+            <div class="mt-4 text-sm text-gray-700 dark:text-gray-300">
+                Downloaded <span class="font-semibold">@journals.Count</span> Files
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private DateTime start = DateTime.Today;
+    private DateTime end = DateTime.Today;
+    private List<JournalModel> journals = new();
+
+    private async Task DownloadJournals()
+    {
+        bool confirmation = await Application.Current!.MainPage!.DisplayAlert(
+            title: "Download Confirmation",
+            message: $"Are you sure you want to download journals\n from {start:yyyy-MM-dd} to {end:yyyy-MM-dd}?",
+            accept: "Yes",
+            cancel: "no"
+        );
+        if (!confirmation)
+        {
+            return;
+        }
+        journals = await JournalService.GetJournalByDateRangeAsync(start, end.AddDays(1));
+
+        foreach (var journal in journals)
+        {
+            
+            var doc = new DownloadService(journal);
+            var pdfBytes = doc.GeneratePdf();
+
+            await JS.InvokeVoidAsync(
+                "downloadFile",
+                $"{journal.Title}.pdf",
+                Convert.ToBase64String(pdfBytes)
+            );
+
+        }
+    }
+}
