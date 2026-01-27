@@ -115,6 +115,8 @@
     </ItemGroup>
 
     <ItemGroup>
+        <PackageReference Include="Chart.js" Version="3.7.1" />
+        <PackageReference Include="ChartJs.Blazor.Fork" Version="2.0.2" />
         <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.0">
           <PrivateAssets>all</PrivateAssets>
           <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>

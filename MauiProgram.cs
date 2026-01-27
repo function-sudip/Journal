@@ -36,6 +36,7 @@ namespace OnePiece
 
             QuestPDF.Settings.License = LicenseType.Community;
 
+
             var app = builder.Build();
 
             // Ensure database is created

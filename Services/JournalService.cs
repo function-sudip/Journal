@@ -17,6 +17,7 @@ public class JournalService : IJournalService
     }
     public async Task<JournalModel?> AddJournalAsync(JournalModel data)
     {
+        
 
         var journal = new Journal
         {
@@ -177,12 +178,5 @@ public class JournalService : IJournalService
 
 
     }
-
-
-
-
-
-
-
 
 }

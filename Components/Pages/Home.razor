@@ -1,6 +1,103 @@
 ﻿@page "/home"
-<h3>Home</h3>
+@inject NavigationManager Nav
+@inject CurrentUserService CurrentUserService
+@inject IJournalService JournalService
 
+
+<div class="min-h-screen flex flex-col items-center justify-center gap-6
+            bg-gray-100 dark:bg-[#0d1117] text-gray-900 dark:text-gray-100 transition">
+
+    <div class="bg-white dark:bg-[#161b22] shadow-lg rounded-2xl p-4
+                border border-gray-200 dark:border-[#30363d] w-full max-w-xl">
+        <Today />
+    </div>
+
+    <div class="bg-white dark:bg-[#161b22] shadow-xl rounded-2xl p-10
+                w-full max-w-xl text-center
+                border border-gray-200 dark:border-[#30363d]">
+
+        <h1 class="text-3xl font-bold mb-3">
+            @Greeting
+        </h1>
+
+        @if (!string.IsNullOrEmpty(SpecialWish))
+        {
+            <p class="text-lg text-blue-600 dark:text-blue-400 mb-4">
+                @SpecialWish 🎉
+            </p>
+        }
+
+        <p class="text-gray-600 dark:text-gray-400 mb-8">
+            Ready to write your thoughts for today, @FullName?
+        </p>
+
+        <button @onclick="GoToTodayJournal"
+                class="flex items-center justify-center gap-2 px-6 py-3 rounded-lg
+       bg-[#2da44e] hover:bg-[#2c974b]
+       dark:bg-[#238636] dark:hover:bg-[#2ea043]
+       text-white font-semibold transition">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor"
+                 class="bi bi-pencil-square" viewBox="0 0 16 16">
+                <path d="M15.502 1.94a.5.5 0 0 1 0 .706L14.459 3.69l-2-2L13.502.646a.5.5 0 0 1 .707 0l1.293 1.293zm-1.75 2.456-2-2L4.939 9.21a.5.5 0 0 0-.121.196l-.805 2.414a.25.25 0 0 0 .316.316l2.414-.805a.5.5 0 0 0 .196-.12l6.813-6.814z" />
+                <path fill-rule="evenodd" d="M1 13.5A1.5 1.5 0 0 0 2.5 15h11a1.5 1.5 0 0 0 1.5-1.5v-6a.5.5 0 0 0-1 0v6a.5.5 0 0 1-.5.5h-11a.5.5 0 0 1-.5-.5v-11a.5.5 0 0 1 .5-.5H9a.5.5 0 0 0 0-1H2.5A1.5 1.5 0 0 0 1 2.5z" />
+            </svg>
+
+
+            <span class="text-sm">Write Today’s Journal</span>
+        </button>
+    </div>
+</div>
 @code {
+    private string Greeting = "";
+    private string SpecialWish = "";
+    private string FullName = "";
 
+    protected override void OnInitialized()
+    {
+        var now = DateTime.Now;
+
+        // User info
+        if (CurrentUserService.CurrentUser != null)
+        {
+            FullName = CurrentUserService.CurrentUser.FullName;
+
+            var dob = CurrentUserService.CurrentUser.DateOfBirth;
+
+            if (dob.Month == now.Month && dob.Day == now.Day)
+            {
+                SpecialWish = $"Happy Birthday {FullName}";
+            }
+        }
+
+        // Time greeting
+        if (now.Hour < 12)
+            Greeting = $"Good Morning, {FullName} 🌅";
+        else if (now.Hour < 18)
+            Greeting = $"Good Afternoon, {FullName} ☀️";
+        else
+            Greeting = $"Good Evening, {FullName} 🌙";
+
+        // Festival override if not birthday
+        if (string.IsNullOrEmpty(SpecialWish))
+        {
+            if (now.Month == 1 && now.Day == 1)
+                SpecialWish = "Happy New Year 🎆";
+            else if (now.Month == 12 && now.Day == 25)
+                SpecialWish = "Merry Christmas 🎄";
+        }
+    }
+
+    private async void GoToTodayJournal()
+    {
+        bool hasJournalToday = (await JournalService.GetJournalByDateRangeAsync(DateTime.Today, DateTime.Today.AddDays(1))).Any();
+        if (hasJournalToday)
+        {
+            await Application.Current?.MainPage?.DisplayAlert(
+                title: "Journal Already Written",
+                message: $"You have already written journal for today",
+                cancel: "Ok");
+            return;
+        }
+        Nav.NavigateTo("/write");
+    }
 }

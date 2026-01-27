@@ -8,37 +8,38 @@ public class AnalyticsService
 {
     private readonly AppDbContext _context;
     private readonly CurrentUserService _currentUser;
-    private readonly List<JournalModel> _entries;
 
     public AnalyticsService(AppDbContext context, CurrentUserService currentUser)
     {
         _context = context;
         _currentUser = currentUser;
+    }
 
+    public List<JournalModel> GetEntries()
+    {
         Guid userId = _currentUser.CurrentUser.Id;
 
         var journalsFromDb = _context.Journals
             .Where(j => j.UserId == userId)
-            .ToList(); 
+            .ToList();
 
-            _entries = journalsFromDb
-                .Select(j => new JournalModel
-                {
-                    Id = j.Id,
-                    UserId = j.UserId,
-                    CreatedAt = j.CreatedAt,
-                    PrimaryMood = Enum.TryParse<PrimaryMood>(j.PrimaryMood, out var mood) ? mood : PrimaryMood.Neutral,
-                    Tag = j.Tag,
-                    Content = j.Content
-                })
-                .ToList();
-
+        return journalsFromDb
+            .Select(j => new JournalModel
+            {
+                Id = j.Id,
+                UserId = j.UserId,
+                CreatedAt = j.CreatedAt,
+                PrimaryMood = Enum.TryParse<PrimaryMood>(j.PrimaryMood, out var mood) ? mood : PrimaryMood.Neutral,
+                Tag = j.Tag,
+                Content = j.Content
+            })
+            .ToList();
     }
-
 
     public Dictionary<PrimaryMood, double> GetMoodDistribution(DateTime start, DateTime end)
     {
-        var filtered = _entries
+        var entries = GetEntries();
+        var filtered = entries
             .Where(e => e.CreatedAt.Date >= start.Date && e.CreatedAt.Date <= end.Date)
             .ToList();
 
@@ -53,7 +54,8 @@ public class AnalyticsService
 
     public PrimaryMood? GetMostFrequentMood(DateTime start, DateTime end)
     {
-        return _entries
+        var entries = GetEntries();
+        return entries
             .Where(e => e.CreatedAt.Date >= start.Date && e.CreatedAt.Date <= end.Date)
             .GroupBy(e => e.PrimaryMood)
             .OrderByDescending(g => g.Count())
@@ -62,7 +64,8 @@ public class AnalyticsService
 
     public int GetCurrentStreak()
     {
-        var ordered = _entries
+        var entries = GetEntries();
+        var ordered = entries
             .OrderByDescending(e => e.CreatedAt.Date)
             .Select(e => e.CreatedAt.Date)
             .Distinct()
@@ -84,7 +87,8 @@ public class AnalyticsService
 
     public int GetLongestStreak()
     {
-        var ordered = _entries
+        var entries = GetEntries();
+        var ordered = entries
             .OrderBy(e => e.CreatedAt.Date)
             .Select(e => e.CreatedAt.Date)
             .Distinct()
@@ -107,10 +111,11 @@ public class AnalyticsService
 
     public int GetMissedDays(DateTime start, DateTime end)
     {
+        var entries = GetEntries();
         var allDays = Enumerable.Range(0, (end - start).Days + 1)
                                 .Select(d => start.AddDays(d));
 
-        var existingDays = _entries
+        var existingDays = entries
             .Where(e => e.CreatedAt.Date >= start.Date && e.CreatedAt.Date <= end.Date)
             .Select(e => e.CreatedAt.Date)
             .Distinct();
@@ -120,7 +125,8 @@ public class AnalyticsService
 
     public Dictionary<string, int> GetMostUsedTags(DateTime start, DateTime end)
     {
-        return _entries
+        var entries = GetEntries();
+        return entries
             .Where(e => e.CreatedAt.Date >= start.Date && e.CreatedAt.Date <= end.Date)
             .GroupBy(e => e.Tag)
             .OrderByDescending(g => g.Count())
@@ -129,7 +135,8 @@ public class AnalyticsService
 
     public Dictionary<string, double> GetTagBreakdown(DateTime start, DateTime end)
     {
-        var filtered = _entries
+        var entries = GetEntries();
+        var filtered = entries
             .Where(e => e.CreatedAt.Date >= start.Date && e.CreatedAt.Date <= end.Date);
 
         int total = filtered.Count();
@@ -144,10 +151,11 @@ public class AnalyticsService
 
     public int GetAverageWordCount()
     {
+        var entries = GetEntries();
         var start = DateTime.Today.AddDays(-6);
         var end = DateTime.Today.AddDays(1); // include today
 
-        var wordCounts = _entries
+        var wordCounts = entries
             .Where(e =>
                 e.CreatedAt >= start &&
                 e.CreatedAt < end &&
@@ -166,6 +174,51 @@ public class AnalyticsService
         return (int)Math.Round(wordCounts.Average());
     }
 
+    public Dictionary<DateTime, int> GetWeeklyWordCountTrend()
+    {
+        var entries = GetEntries();
+        var endDate = DateTime.Today;
+        var startDate = endDate.AddDays(-6); // Last 7 days including today
 
+        // Create dictionary for all 7 days
+        var trend = new Dictionary<DateTime, int>();
 
+        for (int i = 0; i < 7; i++)
+        {
+            var date = startDate.AddDays(i);
+            trend[date] = 0;
+        }
+
+        // Fill with actual word counts
+        var dailyEntries = entries
+            .Where(e => e.CreatedAt.Date >= startDate && e.CreatedAt.Date <= endDate)
+            .GroupBy(e => e.CreatedAt.Date);
+
+        foreach (var dayGroup in dailyEntries)
+        {
+            int totalWords = dayGroup
+                .Where(e => !string.IsNullOrWhiteSpace(e.Content))
+                .Sum(e => e.Content.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length);
+
+            trend[dayGroup.Key] = totalWords;
+        }
+
+        return trend;
+    }
+    public int GetAverageWordCountForDateRange(DateTime start, DateTime end)
+    {
+        var entries = GetEntries();
+        var filteredEntries = entries
+            .Where(e => e.CreatedAt.Date >= start.Date && e.CreatedAt.Date <= end.Date)
+            .Where(e => !string.IsNullOrWhiteSpace(e.Content))
+            .ToList();
+
+        if (!filteredEntries.Any())
+            return 0;
+
+        var totalWords = filteredEntries
+            .Sum(e => e.Content.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length);
+
+        return (int)Math.Round((double)totalWords / filteredEntries.Count);
+    }
 }

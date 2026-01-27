@@ -1,99 +1,261 @@
 ﻿@page "/dashboard"
 @inject OnePiece.Services.AnalyticsService AnalyticsService
+@inject IJSRuntime JS
 
-<div class="max-w-6xl mx-auto p-6 space-y-6">
-    <h1 class="text-3xl font-bold text-gray-900 dark:text-white">
-        Journal Analytics Dashboard
-    </h1>
+<div class="max-w-6xl mx-auto p-6 space-y-6 bg-white dark:bg-[#0d1117] text-gray-900 dark:text-gray-100">
+    <div class="flex justify-between items-center">
+        <h1 class="text-3xl font-bold text-gray-900 dark:text-gray-100">
+            Journal Analytics Dashboard
+        </h1>
 
-    <Today />
+        <button class="px-4 py-2 bg-green-600 hover:bg-green-700 dark:bg-[#2da44e] dark:hover:bg-[#2c974b] text-white rounded-md
+                      font-medium flex items-center gap-2"
+                @onclick="LoadAnalytics"
+                disabled="@isLoading">
+            @if (isLoading)
+            {
+                <span class="animate-spin">↻</span>
+                <span>Loading...</span>
+            }
+            else
+            {
+                <span>↻ Refresh</span>
+            }
+        </button>
+    </div>
+
+    <!-- Date Range Selector -->
+    <div class="bg-gray-50 dark:bg-[#161b22] border border-gray-200 dark:border-gray-700 rounded-md p-4">
+        <div class="flex flex-col md:flex-row gap-4 items-center">
+            <div class="flex items-center gap-2">
+                <span class="text-gray-600 dark:text-gray-400">Date Range:</span>
+                <select @bind="selectedRange" class="bg-white dark:bg-[#0d1117] border border-gray-300 dark:border-gray-600 rounded px-3 py-1.5 text-gray-900 dark:text-gray-100">
+                    <option value="7">Last 7 days</option>
+                    <option value="30">Last 30 days</option>
+                    <option value="90">Last 90 days</option>
+                    <option value="180">Last 6 months</option>
+                    <option value="365">Last year</option>
+                    <option value="0">Custom</option>
+                </select>
+            </div>
+
+            @if (selectedRange == "0")
+            {
+                <div class="flex items-center gap-4">
+                    <div class="flex items-center gap-2">
+                        <span class="text-gray-600 dark:text-gray-400">From:</span>
+                        <input type="date" @bind="startDate" class="bg-white dark:bg-[#0d1117] border border-gray-300 dark:border-gray-600 rounded px-3 py-1.5 text-gray-900 dark:text-gray-100" />
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-gray-600 dark:text-gray-400">To:</span>
+                        <input type="date" @bind="endDate" class="bg-white dark:bg-[#0d1117] border border-gray-300 dark:border-gray-600 rounded px-3 py-1.5 text-gray-900 dark:text-gray-100" />
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="text-sm text-gray-600 dark:text-gray-400">
+                    <span>Showing data from </span>
+                    <span class="font-medium text-blue-600 dark:text-blue-400">@calculatedStartDate.ToString("MMM dd, yyyy")</span>
+                    <span> to </span>
+                    <span class="font-medium text-blue-600 dark:text-blue-400">@calculatedEndDate.ToString("MMM dd, yyyy")</span>
+                </div>
+            }
+        </div>
+    </div>
 
     @if (isLoading)
     {
-        <p class="text-gray-500">Loading analytics…</p>
+        <div class="flex justify-center items-center p-8">
+            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600 dark:border-[#2da44e]"></div>
+        </div>
     }
     else
     {
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-
-            <button class="px-3 py-1 text-sm rounded bg-blue-600 text-white w-fit"
-                    @onclick="LoadAnalytics">
-                Refresh
-            </button>
-
+        <!-- Top Row - Side by Side -->
+        <div class="flex flex-col md:flex-row gap-4">
             <!-- Mood Distribution -->
-            <div class="bg-white dark:bg-gray-800 rounded-xl shadow p-4">
-                <h3 class="font-semibold mb-2">Mood Distribution (30 days)</h3>
-
-                @foreach (var kv in moodDist)
+            <div class="bg-gray-50 dark:bg-[#161b22] border border-gray-200 dark:border-gray-700 rounded-md p-4 flex-1">
+                <h3 class="font-semibold mb-3 text-gray-900 dark:text-gray-100">Mood Distribution</h3>
+                <p class="text-xs text-gray-500 dark:text-gray-500 mb-2">(@((calculatedEndDate - calculatedStartDate).Days + 1) days)</p>
+                @if (moodDist.Count > 0)
                 {
-                    <div class="flex justify-between text-sm">
-                        <span>@kv.Key</span>
-                        <span>@kv.Value %</span>
+                    <div class="relative h-64">
+                        <canvas id="moodPieChart"></canvas>
                     </div>
+
+                    <!-- Legend -->
+                    <div class="mt-4 space-y-2">
+                        @foreach (var kv in moodDist)
+                        {
+                            <div class="flex justify-between items-center text-sm">
+                                <div class="flex items-center gap-2">
+                                    <div class="w-3 h-3 rounded-full" style="background-color: @GetMoodColor(kv.Key)"></div>
+                                    <span class="text-gray-600 dark:text-gray-400">@kv.Key</span>
+                                </div>
+                                <span class="font-medium text-gray-800 dark:text-gray-300">@kv.Value.ToString("0.0")%</span>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <p class="text-gray-500 dark:text-gray-500 text-sm">No data available</p>
                 }
             </div>
 
-            <!-- Streaks -->
-            <div class="bg-white dark:bg-gray-800 rounded-xl shadow p-4">
-                <h3 class="font-semibold mb-2">Streaks</h3>
-                <p>Current: <b>@currentStreak</b> days</p>
-                <p>Longest: <b>@longestStreak</b> days</p>
+            <!-- Top Tags Bar Chart -->
+            <div class="bg-gray-50 dark:bg-[#161b22] border border-gray-200 dark:border-gray-700 rounded-md p-4 flex-1">
+                <h3 class="font-semibold mb-4 text-gray-900 dark:text-gray-100">Top Tags</h3>
+                <p class="text-xs text-gray-500 dark:text-gray-500 mb-2">(@((calculatedEndDate - calculatedStartDate).Days + 1) days)</p>
+
+                @if (topTags.Count > 0)
+                {
+                    <div class="relative h-64">
+                        <canvas id="tagsBarChart"></canvas>
+                    </div>
+
+                    <!-- Tag Breakdown -->
+                    <div class="pt-4 mt-4 border-t border-gray-200 dark:border-gray-700">
+                        <div class="flex justify-between items-center">
+                            <div class="text-sm text-gray-600 dark:text-gray-400">
+                                Tag Breakdown:
+                            </div>
+                            <div class="text-lg font-bold text-blue-600 dark:text-blue-400">
+                                @tagBreakdown.Values.Sum().ToString("0.0")% total
+                            </div>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <p class="text-gray-500 dark:text-gray-500 text-sm">No tags available</p>
+                }
+            </div>
+        </div>
+
+        <!-- Second Row - Word Count & Stats -->
+        <div class="flex flex-col md:flex-row gap-4">
+            <!-- Average Word Count -->
+            <div class="bg-gray-50 dark:bg-[#161b22] border border-gray-200 dark:border-gray-700 rounded-md p-4 flex-1">
+                <h3 class="font-semibold mb-3 text-gray-900 dark:text-gray-100">Average Word Count</h3>
+                <p class="text-xs text-gray-500 dark:text-gray-500 mb-2">(@((calculatedEndDate - calculatedStartDate).Days + 1) days)</p>
+
+                <div class="text-center py-4">
+                    <p class="text-5xl font-bold text-green-600 dark:text-green-400">@averageWordCount</p>
+                    <p class="text-sm text-gray-600 dark:text-gray-400 mt-2">words per entry</p>
+                    <p class="text-xs text-gray-500 dark:text-gray-500 mt-1">Based on @totalEntries entries</p>
+                </div>
+            </div>
+
+            <!-- Weekly Word Count Trend -->
+            <div class="bg-gray-50 dark:bg-[#161b22] border border-gray-200 dark:border-gray-700 rounded-md p-4 flex-1">
+                <h3 class="font-semibold mb-4 text-gray-900 dark:text-gray-100">Word Count Trend</h3>
+                <p class="text-xs text-gray-500 dark:text-gray-500 mb-2">Last 7 days</p>
+
+                @if (weeklyTrend.Any())
+                {
+                    <div class="space-y-3">
+                        @foreach (var day in weeklyTrend.OrderBy(d => d.Key))
+                        {
+                            <div class="flex items-center justify-between">
+                                <div class="w-20 text-sm text-gray-600 dark:text-gray-400">
+                                    @day.Key.ToString("ddd, MMM dd")
+                                </div>
+                                <div class="flex-1 mx-4">
+                                    <div class="h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+                                        @{
+                                            var maxWords = weeklyTrend.Values.Max();
+                                            var widthPercentage = maxWords > 0 ? (double)day.Value / maxWords * 100 : 0;
+                                        }
+                                        <div class="h-full bg-green-600 dark:bg-[#2da44e] rounded-full"
+                                             style="width: @widthPercentage%"></div>
+                                    </div>
+                                </div>
+                                <div class="w-16 text-right font-medium text-gray-800 dark:text-gray-300">
+                                    @day.Value words
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <p class="text-gray-500 dark:text-gray-500 text-sm">No data for the last 7 days</p>
+                }
+            </div>
+        </div>
+
+        <!-- Bottom Row - Grid Layout -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-[800px]">
+            <!-- Streaks & Consistency -->
+            <div class="bg-gray-50 dark:bg-[#161b22] border border-gray-200 dark:border-gray-700 rounded-md p-4">
+                <h3 class="font-semibold mb-3 text-gray-900 dark:text-gray-100">Streaks & Consistency</h3>
+                <div class="space-y-3">
+                    <div class="flex justify-between items-center">
+                        <span class="text-sm text-gray-600 dark:text-gray-400">Current Streak:</span>
+                        <span class="font-bold text-green-600 dark:text-green-400">@currentStreak days</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-sm text-gray-600 dark:text-gray-400">Longest Streak:</span>
+                        <span class="font-bold text-yellow-600 dark:text-yellow-400">@longestStreak days</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-sm text-gray-600 dark:text-gray-400">Missed Days:</span>
+                        <span class="font-bold text-red-600 dark:text-red-400">@missedDays days</span>
+                    </div>
+                    <div class="pt-3 border-t border-gray-200 dark:border-gray-700">
+                        <div class="flex justify-between items-center">
+                            <span class="text-sm text-gray-600 dark:text-gray-400">Consistency Rate:</span>
+                            <span class="text-lg font-bold @GetConsistencyColor(consistencyRate)">
+                                @consistencyRate%
+                            </span>
+                        </div>
+                        <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 mt-2">
+                            <div class="h-2 rounded-full @GetConsistencyBarColor(consistencyRate)"
+                                 style="width: @consistencyRate%"></div>
+                        </div>
+                    </div>
+                </div>
             </div>
 
             <!-- Most Frequent Mood -->
-            <div class="bg-white dark:bg-gray-800 rounded-xl shadow p-4">
-                <h3 class="font-semibold mb-2">Most Frequent Mood</h3>
-                <p class="text-2xl">@mostMood</p>
-            </div>
-
-            <!-- Top Tags -->
-            <div class="bg-white dark:bg-gray-800 rounded-xl shadow p-4">
-                <h3 class="font-semibold mb-2">Top Tags</h3>
-
-                @foreach (var kv in topTags)
+            <div class="bg-gray-50 dark:bg-[#161b22] border border-gray-200 dark:border-gray-700 rounded-md p-4">
+                <h3 class="font-semibold mb-3 text-gray-900 dark:text-gray-100">Most Frequent Mood</h3>
+                @if (mostMood.HasValue)
                 {
-                    <div class="flex justify-between text-sm">
-                        <span>@kv.Key</span>
-                        <span>@kv.Value</span>
+                    <div class="flex items-center gap-3">
+                        <div class="text-3xl">
+                            @GetMoodEmoji(mostMood.Value)
+                        </div>
+                        <div>
+                            <p class="text-2xl font-bold text-gray-900 dark:text-gray-100">@mostMood.Value</p>
+                            <p class="text-sm text-gray-500 dark:text-gray-500">
+                                @moodDist.GetValueOrDefault(mostMood.Value, 0).ToString("0.0")% of entries
+                            </p>
+                        </div>
                     </div>
                 }
-            </div>
-
-            <!-- Tag Breakdown -->
-            <div class="bg-white dark:bg-gray-800 rounded-xl shadow p-4">
-                <h3 class="font-semibold mb-2">Tag Breakdown (%)</h3>
-
-                @foreach (var kv in tagBreakdown)
+                else
                 {
-                    <div class="flex justify-between text-sm">
-                        <span>@kv.Key</span>
-                        <span>@kv.Value %</span>
-                    </div>
+                    <p class="text-gray-500 dark:text-gray-500 text-sm">No data available</p>
                 }
             </div>
-
-            <!-- Average Word Count -->
-            <div class="bg-white dark:bg-gray-800 rounded-xl shadow p-4 col-span-1 md:col-span-2">
-                <h3 class="font-semibold mb-2">Average Word Count (7 days)</h3>
-                <p class="text-3xl font-bold">@averageWordCount</p>
-            </div>
-
-            <!-- Missed Days -->
-            <div class="bg-white dark:bg-gray-800 rounded-xl shadow p-4 col-span-1 md:col-span-2">
-                <h3 class="font-semibold mb-2">Missed Days (30 days)</h3>
-
-                <span class="px-2 py-1 bg-red-100 text-red-700 rounded text-xs">
-                    @missedDays days
-                </span>
-            </div>
-
         </div>
     }
 </div>
+
 @code {
     private bool isLoading = true;
 
+    // Date range variables
+    private string selectedRange = "30"; // Default: Last 30 days
+    private DateTime startDate = DateTime.Today.AddDays(-30);
+    private DateTime endDate = DateTime.Today;
+    private DateTime calculatedStartDate;
+    private DateTime calculatedEndDate;
+
+    // Analytics data
     private Dictionary<PrimaryMood, double> moodDist = new();
     private PrimaryMood? mostMood;
     private int currentStreak;
@@ -102,29 +264,320 @@
     private Dictionary<string, int> topTags = new();
     private Dictionary<string, double> tagBreakdown = new();
     private int averageWordCount;
+    private Dictionary<DateTime, int> weeklyTrend = new();
+    private double consistencyRate;
+    private int totalEntries = 0;
 
     protected override async Task OnInitializedAsync()
     {
+        await CalculateDateRange();
         await LoadAnalytics();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            // Load Chart.js if not already loaded
+            await LoadChartJs();
+        }
+
+        // Update charts whenever data changes
+        if (!isLoading)
+        {
+            if (moodDist.Count > 0)
+                await UpdatePieChart();
+
+            if (topTags.Count > 0)
+                await UpdateBarChart();
+        }
+    }
+
+    private async Task LoadChartJs()
+    {
+        // Check if Chart.js is already loaded
+        var isLoaded = await JS.InvokeAsync<bool>("eval", "typeof Chart !== 'undefined'");
+
+        if (!isLoaded)
+        {
+            // Load Chart.js from CDN
+            await JS.InvokeVoidAsync("eval", @"
+                const script = document.createElement('script');
+                script.src = 'https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js';
+                script.onload = function() {
+                    console.log('Chart.js loaded successfully');
+                };
+                document.head.appendChild(script);
+            ");
+
+            // Wait a bit for the script to load
+            await Task.Delay(500);
+        }
+    }
+
+    private async Task UpdatePieChart()
+    {
+        if (moodDist.Count == 0) return;
+
+        var labels = moodDist.Keys.Select(k => k.ToString()).ToArray();
+        var data = moodDist.Values.ToArray();
+        var colors = moodDist.Keys.Select(GetMoodColor).ToArray();
+
+        await JS.InvokeVoidAsync("eval", @"
+            function renderMoodPieChart(labels, data, colors) {
+                const canvas = document.getElementById('moodPieChart');
+                if (!canvas) return;
+
+                const ctx = canvas.getContext('2d');
+
+                // Destroy existing chart if it exists
+                if (window.moodPieChartInstance) {
+                    window.moodPieChartInstance.destroy();
+                }
+
+                window.moodPieChartInstance = new Chart(ctx, {
+                    type: 'pie',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            data: data,
+                            backgroundColor: colors,
+                            borderColor: '#e5e7eb',
+                            borderWidth: 1,
+                            hoverBorderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            },
+                            tooltip: {
+                                backgroundColor: '#1f2937',
+                                titleColor: '#d1d5db',
+                                bodyColor: '#d1d5db',
+                                borderColor: '#4b5563',
+                                borderWidth: 1,
+                                callbacks: {
+                                    label: function(context) {
+                                        let label = context.label || '';
+                                        if (label) {
+                                            label += ': ';
+                                        }
+                                        if (context.parsed !== null) {
+                                            label += context.parsed.toFixed(1) + '%';
+                                        }
+                                        return label;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            renderMoodPieChart(" + System.Text.Json.JsonSerializer.Serialize(labels) + ", " +
+                               System.Text.Json.JsonSerializer.Serialize(data) + ", " +
+                               System.Text.Json.JsonSerializer.Serialize(colors) + @");
+        ");
+    }
+
+    private async Task UpdateBarChart()
+    {
+        if (topTags.Count == 0) return;
+
+        // Take top 5 tags for the bar chart
+        var top5Tags = topTags.OrderByDescending(kv => kv.Value).Take(5).ToList();
+        var labels = top5Tags.Select(kv => kv.Key).ToArray();
+        var data = top5Tags.Select(kv => kv.Value).ToArray();
+        var colors = new[] { "#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6" }; // Blue, Green, Yellow, Red, Purple
+
+        await JS.InvokeVoidAsync("eval", @"
+            function renderTagsBarChart(labels, data, colors) {
+                const canvas = document.getElementById('tagsBarChart');
+                if (!canvas) return;
+
+                const ctx = canvas.getContext('2d');
+
+                // Destroy existing chart if it exists
+                if (window.tagsBarChartInstance) {
+                    window.tagsBarChartInstance.destroy();
+                }
+
+                window.tagsBarChartInstance = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            data: data,
+                            backgroundColor: colors,
+                            borderColor: '#1f2937',
+                            borderWidth: 1,
+                            hoverBackgroundColor: colors.map(color => color.replace('0.9', '1'))
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            },
+                            tooltip: {
+                                backgroundColor: '#1f2937',
+                                titleColor: '#d1d5db',
+                                bodyColor: '#d1d5db',
+                                borderColor: '#4b5563',
+                                borderWidth: 1,
+                                callbacks: {
+                                    label: function(context) {
+                                        return 'Entries: ' + context.parsed.y;
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                grid: {
+                                    color: '#e5e7eb'
+                                },
+                                ticks: {
+                                    color: '#6b7280'
+                                }
+                            },
+                            x: {
+                                grid: {
+                                    display: false
+                                },
+                                ticks: {
+                                    color: '#6b7280',
+                                    maxRotation: 45
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            renderTagsBarChart(" + System.Text.Json.JsonSerializer.Serialize(labels) + ", " +
+                               System.Text.Json.JsonSerializer.Serialize(data) + ", " +
+                               System.Text.Json.JsonSerializer.Serialize(colors) + @");
+        ");
+    }
+
+    private string GetMoodColor(PrimaryMood mood)
+    {
+        return mood switch
+        {
+            PrimaryMood.Positive => "#4ade80",
+            PrimaryMood.Neutral => "#2196F3",
+            PrimaryMood.Negative => "#f87171",
+            _ => "#6b7280"
+        };
+    }
+
+    private string GetMoodEmoji(PrimaryMood mood)
+    {
+        return mood switch
+        {
+            PrimaryMood.Positive => "😊",
+            PrimaryMood.Neutral => "😐",
+            PrimaryMood.Negative => "😢",
+            _ => "❓"
+        };
+    }
+
+    private async Task CalculateDateRange()
+    {
+        if (selectedRange == "0")
+        {
+            calculatedStartDate = startDate;
+            calculatedEndDate = endDate;
+        }
+        else
+        {
+            int days = int.Parse(selectedRange);
+            calculatedStartDate = DateTime.Today.AddDays(-days + 1);
+            calculatedEndDate = DateTime.Today;
+
+            startDate = calculatedStartDate;
+            endDate = calculatedEndDate;
+        }
     }
 
     private async Task LoadAnalytics()
     {
         isLoading = true;
+        StateHasChanged();
 
-        var start = DateTime.Today.AddDays(-30);
-        var end = DateTime.Today;
+        await CalculateDateRange();
 
-        moodDist = AnalyticsService.GetMoodDistribution(start, end);
-        mostMood = AnalyticsService.GetMostFrequentMood(start, end);
-        currentStreak = AnalyticsService.GetCurrentStreak();
-        longestStreak = AnalyticsService.GetLongestStreak();
-        missedDays = AnalyticsService.GetMissedDays(start, end);
-        topTags = AnalyticsService.GetMostUsedTags(start, end);
-        tagBreakdown = AnalyticsService.GetTagBreakdown(start, end);
-        averageWordCount = AnalyticsService.GetAverageWordCount();
+        try
+        {
+            await Task.Run(() =>
+            {
+                moodDist = AnalyticsService.GetMoodDistribution(calculatedStartDate, calculatedEndDate);
+                mostMood = AnalyticsService.GetMostFrequentMood(calculatedStartDate, calculatedEndDate);
+                currentStreak = AnalyticsService.GetCurrentStreak();
+                longestStreak = AnalyticsService.GetLongestStreak();
+                missedDays = AnalyticsService.GetMissedDays(calculatedStartDate, calculatedEndDate);
+                topTags = AnalyticsService.GetMostUsedTags(calculatedStartDate, calculatedEndDate);
+                tagBreakdown = AnalyticsService.GetTagBreakdown(calculatedStartDate, calculatedEndDate);
 
-        isLoading = false;
+                // Get average word count for the selected date range
+                averageWordCount = GetAverageWordCountForDateRange(calculatedStartDate, calculatedEndDate);
+
+                weeklyTrend = AnalyticsService.GetWeeklyWordCountTrend();
+
+                int totalDaysInRange = (calculatedEndDate - calculatedStartDate).Days + 1;
+                int daysWithEntries = totalDaysInRange - missedDays;
+                consistencyRate = totalDaysInRange > 0 ? Math.Round((double)daysWithEntries / totalDaysInRange * 100, 1) : 0;
+
+                totalEntries = topTags.Values.Sum();
+            });
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading analytics: {ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private int GetAverageWordCountForDateRange(DateTime start, DateTime end)
+    {
+        var entries = AnalyticsService.GetEntries();
+        var filteredEntries = entries
+            .Where(e => e.CreatedAt.Date >= start.Date && e.CreatedAt.Date <= end.Date)
+            .Where(e => !string.IsNullOrWhiteSpace(e.Content))
+            .ToList();
+
+        if (!filteredEntries.Any())
+            return 0;
+
+        var totalWords = filteredEntries
+            .Sum(e => e.Content.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length);
+
+        return (int)Math.Round((double)totalWords / filteredEntries.Count);
+    }
+
+    private string GetConsistencyColor(double rate)
+    {
+        return rate >= 80 ? "text-green-600 dark:text-green-400" :
+               rate >= 60 ? "text-yellow-600 dark:text-yellow-400" :
+               "text-red-600 dark:text-red-400";
+    }
+
+    private string GetConsistencyBarColor(double rate)
+    {
+        return rate >= 80 ? "bg-green-500" :
+               rate >= 60 ? "bg-yellow-500" :
+               "bg-red-500";
     }
 }
-

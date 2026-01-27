@@ -80,7 +80,7 @@
             if (result != null && result.Message.Contains("successful"))
             {
                 CurrentUserService.SetUser(result);
-                Navigation.NavigateTo("/write");
+                Navigation.NavigateTo("/home");
             }
             else
             {
