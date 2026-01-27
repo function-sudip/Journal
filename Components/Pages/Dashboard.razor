@@ -30,12 +30,12 @@
             <div class="flex items-center gap-2">
                 <span class="text-gray-600 dark:text-gray-400">Date Range:</span>
                 <select @bind="selectedRange" class="bg-white dark:bg-[#0d1117] border border-gray-300 dark:border-gray-600 rounded px-3 py-1.5 text-gray-900 dark:text-gray-100">
-                    <option value="7">Last 7 days</option>
-                    <option value="30">Last 30 days</option>
-                    <option value="90">Last 90 days</option>
-                    <option value="180">Last 6 months</option>
-                    <option value="365">Last year</option>
-                    <option value="0">Custom</option>
+                    <option value="7" @onclick="LoadAnalytics">Last 7 days</option>
+                    <option value="30" @onclick="LoadAnalytics">Last 30 days</option>
+                    <option value="90" @onclick="LoadAnalytics">Last 90 days</option>
+                    <option value="180" @onclick="LoadAnalytics">Last 6 months</option>
+                    <option value="365" @onclick="LoadAnalytics">Last year</option>
+                    <option value="0" @onclick="LoadAnalytics">Custom</option>
                 </select>
             </div>
 

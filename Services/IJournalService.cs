@@ -10,6 +10,7 @@ public interface IJournalService
     Task<JournalModel?> GetJournalByIdAsync(Guid journalId);
     Task<List<DateTime>> GetJournalDatesAsync();
     Task<List<JournalModel>> GetJournalByDateRangeAsync(DateTime start, DateTime end);
+    Task UpdateJournalAsync(JournalModel model);
 
 
 }

@@ -1,0 +1,279 @@
+﻿@page "/write/{journalId:guid}"
+@implements IDisposable
+@inject IJSRuntime JS
+@inject CurrentUserService CurrentUserService
+@inject IJournalService JournalService
+@inject NavigationManager Navigate
+
+<div class="max-w-5xl mx-auto p-6 space-y-6">
+
+    <!-- Header -->
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-2xl font-semibold text-gray-900 dark:text-gray-100">
+                @(journalId == Guid.Empty ? "Write a new journal" : "Edit journal")
+            </h1>
+            <p class="text-sm text-gray-500 dark:text-gray-400">
+                Welcome back, @CurrentUserService.CurrentUser?.FullName
+            </p>
+        </div>
+
+        <!-- Live Date -->
+        <div class="text-sm text-gray-600 dark:text-gray-400">
+            <Today />
+        </div>
+    </div>
+
+    <!-- Editor Card -->
+    <EditForm Model="journalForm" OnValidSubmit="Save">
+        <DataAnnotationsValidator />
+
+        <div class="bg-white dark:bg-[#0d1117]
+                    border border-gray-200 dark:border-gray-800
+                    rounded-xl p-6 space-y-6">
+
+            <!-- Title -->
+            <div>
+                <label class="block text-sm font-medium mb-1
+                              text-gray-700 dark:text-gray-300">
+                    Title
+                </label>
+                <InputText class="w-full rounded-md border border-gray-300 dark:border-gray-700
+                           bg-white dark:bg-[#010409]
+                           px-3 py-2 text-sm
+                           text-gray-900 dark:text-gray-100
+                           focus:outline-none focus:ring-2 focus:ring-green-500"
+                           @bind-Value="journalForm.Title" />
+                <ValidationMessage For="() => journalForm.Title" />
+            </div>
+
+            <!-- Tag + Mood -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+                <div>
+                    <label class="block text-sm font-medium mb-1
+                                  text-gray-700 dark:text-gray-300">
+                        Tag
+                    </label>
+                    <InputSelect class="w-full rounded-md border border-gray-300 dark:border-gray-700
+                                        bg-white dark:bg-[#010409]
+                                        px-3 py-2 text-sm text-gray-700 dark:text-gray-300"
+                                 @bind-Value="journalForm.Tag">
+                        <option value="" class="text-gray-700 dark:text-gray-300">Select Tag</option>
+                        @foreach (var tag in Enum.GetValues<Tags>())
+                        {
+                            <option value="@tag">@tag</option>
+                        }
+                        <option value="custom" class="text-gray-700 dark:text-gray-300">Custom</option>
+
+                    </InputSelect>
+                    <ValidationMessage For="() => journalForm.Tag" />
+                    @if (journalForm.Tag == "custom")
+                    {
+                        <div class="mt-2">
+                            <InputText class="w-full rounded-md border border-gray-300 dark:border-gray-700
+                                           bg-white dark:bg-[#010409]
+                                           px-3 py-2 text-sm
+                                           text-gray-900 dark:text-gray-100"
+                                       placeholder="Enter custom tag..."
+                                       @bind-Value="CustomTag" />
+                        </div>
+                    }
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium mb-1
+                                  text-gray-700 dark:text-gray-300">
+                        Primary Mood
+                    </label>
+                    <InputSelect class="w-full rounded-md border border-gray-300 dark:border-gray-700
+                               bg-white dark:bg-[#010409] text-gray-700 dark:text-gray-300
+                               px-3 py-2 text-sm"
+                                 @bind-Value="journalForm.PrimaryMood"
+                                 @onchange="OnPrimaryMoodChanged">
+                        @foreach (var mood in Enum.GetValues<PrimaryMood>())
+                        {
+                            <option value="@mood" class="text-gray-700 dark:text-gray-300">@mood</option>
+                        }
+                    </InputSelect>
+                    <ValidationMessage For="() => journalForm.PrimaryMood" />
+                </div>
+
+            </div>
+
+            <!-- Secondary Mood -->
+            @if (SecondaryMoodMap.TryGetValue(journalForm.PrimaryMood, out var moods))
+            {
+                <div>
+                    <p class="text-sm font-medium mb-2
+                                              text-gray-700 dark:text-gray-300">
+                        Secondary moods <span class="text-gray-500 dark:text-gray-500">  (max 2)</span>
+                    </p>
+
+                    <div class="grid grid-cols-2 md:grid-cols-3 gap-2">
+                        @foreach (var mood in moods)
+                        {
+                            <label class="flex items-center gap-2 text-sm
+                                                                          text-gray-600 dark:text-gray-400">
+                                <input type="checkbox"
+                                       class="rounded border-gray-300 dark:border-gray-600"
+                                       checked="@journalForm.SecondaryMood.Contains(mood)"
+                                       @onchange="e => ToggleSecondaryMood(mood, e)" />
+                                @mood
+                            </label>
+                        }
+                    </div>
+                </div>
+            }
+            <ValidationMessage For="() => journalForm.SecondaryMood" />
+
+            <!-- Editor -->
+            <div>
+                <label class="block text-sm font-medium mb-1
+                              text-gray-700 dark:text-gray-300">
+                    Content
+                </label>
+                <div id="editorId"
+                     class="h-[260px] text-gray-700 dark:text-gray-300
+                            bg-white dark:bg-[#010409]
+                            border border-gray-300 dark:border-gray-700">
+                </div>
+            </div>
+
+            <!-- Action -->
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <button type="submit"
+                        class="bg-green-600 hover:bg-green-700
+                               text-white text-sm font-medium
+                               px-5 py-2 rounded-md transition">
+                    @(journalId == Guid.Empty ? "Save Journal" : "Save Changes")
+                </button>
+
+                @if (!string.IsNullOrWhiteSpace(message))
+                {
+                    <p class="text-green-600 text-sm md:text-base">@message</p>
+                }
+            </div>
+
+        </div>
+    </EditForm>
+</div>
+
+@code {
+    [Parameter]
+    public Guid journalId { get; set; }
+
+    private string message = string.Empty;
+    private JournalModel journalForm = new();
+    private string? CustomTag { get; set; }
+
+    private bool _isLoading = true;
+    private bool _skipSecondaryMoodClear = false;
+
+    private readonly Dictionary<PrimaryMood, List<SecondaryMood>> SecondaryMoodMap = new()
+    {
+        { PrimaryMood.Positive, new() { SecondaryMood.Happy, SecondaryMood.Excited, SecondaryMood.Relaxed, SecondaryMood.Grateful, SecondaryMood.Confident } },
+        { PrimaryMood.Neutral,  new() { SecondaryMood.Calm, SecondaryMood.Thoughtful, SecondaryMood.Curious, SecondaryMood.Nostalgic, SecondaryMood.Bored } },
+        { PrimaryMood.Negative, new() { SecondaryMood.Sad, SecondaryMood.Angry, SecondaryMood.Stressed, SecondaryMood.Lonely, SecondaryMood.Anxious } }
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (journalId != Guid.Empty)
+        {
+            // Set flag to skip clearing secondary moods during initial load
+            _skipSecondaryMoodClear = true;
+
+            var journal = await JournalService.GetJournalByIdAsync(journalId);
+
+            if (journal != null)
+            {
+                journalForm = journal;
+
+                if (!Enum.TryParse<Tags>(journal.Tag, out _))
+                {
+                    CustomTag = journal.Tag;
+                    journalForm.Tag = "custom";
+                }
+            }
+
+            _skipSecondaryMoodClear = false;
+        }
+
+        _isLoading = false;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await JS.InvokeVoidAsync("initQuill", "editorId");
+
+            if (!string.IsNullOrWhiteSpace(journalForm.Content))
+            {
+                await JS.InvokeVoidAsync("setQuillHtml", journalForm.Content);
+            }
+        }
+    }
+
+    private void OnPrimaryMoodChanged(ChangeEventArgs e)
+    {
+        if (e.Value != null)
+        {
+            var newPrimaryMood = (PrimaryMood)Enum.Parse(typeof(PrimaryMood), e.Value.ToString()!);
+
+            if (!_isLoading && journalForm.PrimaryMood != newPrimaryMood)
+            {
+                if (!_skipSecondaryMoodClear)
+                {
+                    journalForm.SecondaryMood.Clear();
+                }
+            }
+
+            journalForm.PrimaryMood = newPrimaryMood;
+        }
+    }
+
+
+    private void ToggleSecondaryMood(SecondaryMood mood, ChangeEventArgs e)
+    {
+        bool isChecked = (bool)e.Value!;
+        if (isChecked)
+        {
+            if (journalForm.SecondaryMood.Count < 2)
+            {
+                journalForm.SecondaryMood.Add(mood);
+            }
+        }
+        else
+        {
+            journalForm.SecondaryMood.Remove(mood);
+        }
+    }
+
+    private async Task Save()
+    {
+        // Get content from editor
+        journalForm.Content = await JS.InvokeAsync<string>("getQuillHtml");
+
+        if (string.IsNullOrWhiteSpace(journalForm.Content))
+            return;
+
+        // Handle tag
+        journalForm.Tag = journalForm.Tag == "custom" ? CustomTag : journalForm.Tag;
+
+        // Set user ID
+        journalForm.UserId = CurrentUserService.CurrentUser.Id;
+
+
+        journalForm.Id = journalId;
+        await JournalService.UpdateJournalAsync(journalForm);
+        message = "Journal updated successfully";
+        Navigate.NavigateTo($"myjournals");
+
+    }
+    public void Dispose()
+    {
+        _ = JS.InvokeVoidAsync("destroyQuill");
+    }
+}

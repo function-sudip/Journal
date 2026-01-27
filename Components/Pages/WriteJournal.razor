@@ -3,6 +3,7 @@
 @inject IJSRuntime JS
 @inject CurrentUserService CurrentUserService
 @inject IJournalService JournalService
+@inject NavigationManager Navigate
 
 <div class="max-w-5xl mx-auto p-6 space-y-6">
 
@@ -209,6 +210,7 @@
 
         var result = await JournalService.AddJournalAsync(journalForm);
         message = result?.Message ?? "Journal saved successfully";
+        Navigate.NavigateTo($"myjournals");
 
     }
 

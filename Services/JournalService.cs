@@ -92,6 +92,25 @@ public class JournalService : IJournalService
 
         return (result, totalCount);
     }
+    public async Task UpdateJournalAsync(JournalModel model)
+    {
+        var journal = await _context.Journals
+            .FirstOrDefaultAsync(j => j.Id == model.Id && j.UserId == model.UserId);
+
+        if (journal is null)
+            return;
+
+        journal.Title = model.Title;
+        journal.Content = model.Content;
+        journal.Tag = model.Tag;
+        journal.PrimaryMood = model.PrimaryMood.ToString();
+        journal.SecondaryMood = model.SecondaryMood != null && model.SecondaryMood.Any()
+        ? string.Join(",", model.SecondaryMood.Select(m => m.ToString()))
+        : string.Empty;
+        journal.UpdatedAt = DateTime.UtcNow;
+
+        await _context.SaveChangesAsync();
+    }
 
 
     public async Task DeleteJournalAsync(Guid journalId)
