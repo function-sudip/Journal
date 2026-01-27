@@ -32,6 +32,7 @@ namespace OnePiece
             builder.Services.AddScoped<IJournalService, JournalService>();
             builder.Services.AddScoped<CurrentUserService>();
             builder.Services.AddScoped<DownloadService>();
+            builder.Services.AddScoped < AnalyticsService>();
 
             QuestPDF.Settings.License = LicenseType.Community;
 

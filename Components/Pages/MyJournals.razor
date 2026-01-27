@@ -38,9 +38,9 @@
     else
     {
         <div class="flex">
-        if (!journals.Any())
+        @if (!journals.Any())
         {
-            <p class="text-gray-500">No journals found.</p>
+            <p class="text-gray-500 w-full">No journals found.</p>
         }
        
             else

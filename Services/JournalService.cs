@@ -86,6 +86,7 @@ public class JournalService : IJournalService
                     .Select(Enum.Parse<SecondaryMood>)
                     .ToList(),
             CreatedAt = j.CreatedAt,
+            UpdatedAt = j.UpdatedAt,
         }).ToList();
 
         return (result, totalCount);

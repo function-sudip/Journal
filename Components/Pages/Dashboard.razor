@@ -1,6 +1,130 @@
 ﻿@page "/dashboard"
-<h3>Dashboard</h3>
+@inject OnePiece.Services.AnalyticsService AnalyticsService
 
+<div class="max-w-6xl mx-auto p-6 space-y-6">
+    <h1 class="text-3xl font-bold text-gray-900 dark:text-white">
+        Journal Analytics Dashboard
+    </h1>
+
+    <Today />
+
+    @if (isLoading)
+    {
+        <p class="text-gray-500">Loading analytics…</p>
+    }
+    else
+    {
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+
+            <button class="px-3 py-1 text-sm rounded bg-blue-600 text-white w-fit"
+                    @onclick="LoadAnalytics">
+                Refresh
+            </button>
+
+            <!-- Mood Distribution -->
+            <div class="bg-white dark:bg-gray-800 rounded-xl shadow p-4">
+                <h3 class="font-semibold mb-2">Mood Distribution (30 days)</h3>
+
+                @foreach (var kv in moodDist)
+                {
+                    <div class="flex justify-between text-sm">
+                        <span>@kv.Key</span>
+                        <span>@kv.Value %</span>
+                    </div>
+                }
+            </div>
+
+            <!-- Streaks -->
+            <div class="bg-white dark:bg-gray-800 rounded-xl shadow p-4">
+                <h3 class="font-semibold mb-2">Streaks</h3>
+                <p>Current: <b>@currentStreak</b> days</p>
+                <p>Longest: <b>@longestStreak</b> days</p>
+            </div>
+
+            <!-- Most Frequent Mood -->
+            <div class="bg-white dark:bg-gray-800 rounded-xl shadow p-4">
+                <h3 class="font-semibold mb-2">Most Frequent Mood</h3>
+                <p class="text-2xl">@mostMood</p>
+            </div>
+
+            <!-- Top Tags -->
+            <div class="bg-white dark:bg-gray-800 rounded-xl shadow p-4">
+                <h3 class="font-semibold mb-2">Top Tags</h3>
+
+                @foreach (var kv in topTags)
+                {
+                    <div class="flex justify-between text-sm">
+                        <span>@kv.Key</span>
+                        <span>@kv.Value</span>
+                    </div>
+                }
+            </div>
+
+            <!-- Tag Breakdown -->
+            <div class="bg-white dark:bg-gray-800 rounded-xl shadow p-4">
+                <h3 class="font-semibold mb-2">Tag Breakdown (%)</h3>
+
+                @foreach (var kv in tagBreakdown)
+                {
+                    <div class="flex justify-between text-sm">
+                        <span>@kv.Key</span>
+                        <span>@kv.Value %</span>
+                    </div>
+                }
+            </div>
+
+            <!-- Average Word Count -->
+            <div class="bg-white dark:bg-gray-800 rounded-xl shadow p-4 col-span-1 md:col-span-2">
+                <h3 class="font-semibold mb-2">Average Word Count (7 days)</h3>
+                <p class="text-3xl font-bold">@averageWordCount</p>
+            </div>
+
+            <!-- Missed Days -->
+            <div class="bg-white dark:bg-gray-800 rounded-xl shadow p-4 col-span-1 md:col-span-2">
+                <h3 class="font-semibold mb-2">Missed Days (30 days)</h3>
+
+                <span class="px-2 py-1 bg-red-100 text-red-700 rounded text-xs">
+                    @missedDays days
+                </span>
+            </div>
+
+        </div>
+    }
+</div>
 @code {
+    private bool isLoading = true;
 
+    private Dictionary<PrimaryMood, double> moodDist = new();
+    private PrimaryMood? mostMood;
+    private int currentStreak;
+    private int longestStreak;
+    private int missedDays;
+    private Dictionary<string, int> topTags = new();
+    private Dictionary<string, double> tagBreakdown = new();
+    private int averageWordCount;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAnalytics();
+    }
+
+    private async Task LoadAnalytics()
+    {
+        isLoading = true;
+
+        var start = DateTime.Today.AddDays(-30);
+        var end = DateTime.Today;
+
+        moodDist = AnalyticsService.GetMoodDistribution(start, end);
+        mostMood = AnalyticsService.GetMostFrequentMood(start, end);
+        currentStreak = AnalyticsService.GetCurrentStreak();
+        longestStreak = AnalyticsService.GetLongestStreak();
+        missedDays = AnalyticsService.GetMissedDays(start, end);
+        topTags = AnalyticsService.GetMostUsedTags(start, end);
+        tagBreakdown = AnalyticsService.GetTagBreakdown(start, end);
+        averageWordCount = AnalyticsService.GetAverageWordCount();
+
+        isLoading = false;
+    }
 }
+
